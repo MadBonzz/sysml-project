@@ -1,0 +1,8 @@
+run,total,correct,accuracy_pct,no_answer,timeout,no_such_column,no_such_table,syntax,operational,wrong_rows_or_empty,fixable_sql_errors,fixable_tpcds_sf10,fixable_tpch_sf100,fixable_tpch_sf10
+62683660-truncated-canonical-substitute,1000,346,34.6,1,62,183,4,8,21,375,216,195,11,10
+62717505-truncated-canonical-substitute,1000,414,41.4,0,38,132,0,16,32,368,180,150,17,13
+62678917,1000,226,22.6,0,97,47,5,4,17,604,73,67,3,3
+62682403-truncated-canonical-substitute,1000,370,37.0,0,29,190,4,12,32,363,238,211,15,12
+62262862,1000,103,10.3,30,100,87,5,8,39,628,139,102,21,16
+62253159,1000,130,13.0,36,87,70,6,12,45,614,133,104,19,10
+62475218-truncated-canonical,1000,248,24.8,18,127,53,11,8,33,502,105,101,4,0
