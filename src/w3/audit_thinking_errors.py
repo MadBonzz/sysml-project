@@ -1,5 +1,7 @@
 """Reproducible 0-GPU error audit over W3 task-outcome JSONL.GZ files."""
 
+from __future__ import annotations
+
 import argparse
 from collections import Counter
 import csv
