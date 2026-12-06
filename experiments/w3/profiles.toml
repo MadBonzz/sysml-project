@@ -18,6 +18,10 @@ drain = 0
 encoder = "minilm"
 pool = ""
 granite_prompt = false
+catalog_policy = "relevant"
+catalog_min_score = 0.0
+filter_guard = false
+auto_verify = false
 
 [profiles.semantic]
 run = "62253159"
@@ -162,3 +166,29 @@ run = "62743865-mixed-truncated-canonical"
 extends = "mixed"
 pool = "pd22"
 run = "62743935-pd22-truncated-canonical"
+
+[profiles.live-recent-tool]
+extends = "preformat"
+catalog_policy = "recent"
+delivery = "tool"
+
+[profiles.live-relevant-tool]
+extends = "preformat"
+catalog_policy = "relevant"
+delivery = "tool"
+
+[profiles.live-relevant-sysprefix]
+extends = "preformat"
+catalog_policy = "relevant"
+delivery = "system_prefix"
+
+[profiles.live-relevant-dispatch-guard]
+extends = "preformat"
+catalog_policy = "relevant"
+delivery = "dispatch"
+catalog_min_score = 0.45
+filter_guard = true
+
+[profiles.qwen8-autoverify]
+extends = "qwen8"
+auto_verify = true

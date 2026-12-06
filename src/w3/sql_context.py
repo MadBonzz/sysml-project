@@ -170,6 +170,71 @@ def terms(text):
     return frozenset(_WORD.findall(text.casefold())) - _STOP
 
 
+_PREDICATE_NAMES = (
+    "Where", "Having", "Between", "In", "EQ", "NEQ", "GT", "GTE", "LT", "LTE", "Like", "ILike"
+)
+_FALLBACK_STR_LIT = re.compile(r"'((?:[^']|'')*)'")
+_FALLBACK_NUM_LIT = re.compile(r"(?<![A-Za-z0-9_])(-?\d+(?:\.\d+)?)(?![A-Za-z0-9_])")
+
+
+def _is_trivial_number(token: str) -> bool:
+    return token in ("0", "1", "2")
+
+
+def extract_filter_mismatches(sql: str, question: str) -> list[str]:
+    """Return deduplicated predicate literals in SQL that do not appear in question."""
+    if not sql or not question:
+        return []
+    literals: list[str] = []
+    seen_lits: set[str] = set()
+
+    def add_lit(val: str) -> None:
+        if val and val not in seen_lits:
+            seen_lits.add(val)
+            literals.append(val)
+
+    parsed = False
+    try:
+        import sqlglot
+        from sqlglot import exp
+
+        tree = sqlglot.parse_one(sql, read="duckdb")
+        pred_types = tuple(getattr(exp, name) for name in _PREDICATE_NAMES if hasattr(exp, name))
+        for pred in tree.find_all(pred_types):
+            for lit in pred.find_all(exp.Literal):
+                if lit.is_string:
+                    val = str(lit.this)
+                    if len(val) >= 2:
+                        add_lit(val)
+                elif lit.is_number:
+                    val = str(lit.this)
+                    if isinstance(lit.parent, exp.Neg):
+                        val = f"-{val}"
+                    if not _is_trivial_number(val):
+                        add_lit(val)
+        parsed = True
+    except Exception:
+        parsed = False
+
+    if not parsed:
+        for raw in _FALLBACK_STR_LIT.findall(sql):
+            val = raw.replace("''", "'")
+            if len(val) >= 2:
+                add_lit(val)
+        for num in _FALLBACK_NUM_LIT.findall(sql):
+            if not _is_trivial_number(num):
+                add_lit(num)
+
+    q_low = question.casefold()
+    q_no_commas = q_low.replace(",", "")
+    mismatches: list[str] = []
+    for lit in literals:
+        low = lit.casefold()
+        if low not in q_low and low not in q_no_commas:
+            mismatches.append(lit)
+    return mismatches
+
+
 @lru_cache(maxsize=1)
 def _load_cuda():
     import ctypes as ct
@@ -257,7 +322,7 @@ class Catalog:
             if analytical:
                 task = task or {}
                 entry.update(origin=task.get("task_id"), vector=task.get("embedding"), terms=terms(sql),
-                             view=self.view("RUNNING", sql, None, None))
+                             question=task.get("question"), view=self.view("RUNNING", sql, None, None))
             self.running[key] = entry
             return "miss", entry
 
@@ -267,7 +332,7 @@ class Catalog:
         sql = key[1] if sql is None else sql
         entry = dict(source=source, sql=sql, analytical=True, gold=True, future=future,
                      origin=task["task_id"], vector=task["embedding"], terms=terms(sql),
-                     view=self.view("CACHED", sql, columns, len(rows)))
+                     question=task.get("question"), view=self.view("CACHED", sql, columns, len(rows)))
         with self.lock:
             if key in self.running:
                 self.running[key]["superseded"] = True
@@ -296,7 +361,8 @@ class Catalog:
             entry["future"].set_exception(error)
 
     def retrieve(self, db, task, hints, *, live=True, policy="relevant",
-                 k=DEFAULT_CATALOG_K, max_chars=DEFAULT_CATALOG_CHARS):
+                 k=DEFAULT_CATALOG_K, max_chars=DEFAULT_CATALOG_CHARS,
+                 min_score=0.0, filter_guard=False):
         """Return whole, copyable SQL entries and an audit record for this point-in-time lookup."""
         started = time.monotonic_ns()
         candidates = []
@@ -321,24 +387,50 @@ class Catalog:
             cosine = semantic.get(entry["origin"])
             overlap = len(lexical & entry["terms"]) / len(lexical) if lexical and policy == "relevant" else 0.
             score = overlap if cosine is None else .8 * cosine + .2 * overlap
-            ranked.append((score, cosine, overlap, entry["source"], view))
+            ranked.append((score, cosine, overlap, entry["source"], view, entry))
+        filtered_low_score = 0
+        if policy == "relevant" and min_score > 0.0:
+            kept = [item for item in ranked if item[0] >= min_score]
+            filtered_low_score = len(ranked) - len(kept)
+            ranked = kept
         if policy == "relevant":
             ranked.sort(key=lambda item: item[0], reverse=True)  # stable ties retain live/recency order
         parts, selected, oversized = [], [], []
+        filter_warnings = 0
         chars = 2  # JSON array brackets
-        for score, cosine, overlap, source, view in ranked:
-            piece = view if self.preformat else json.dumps(view, ensure_ascii=False, separators=(",", ":"))
+        question_text = (task.get("question") or "") if filter_guard else ""
+        for score, cosine, overlap, source, view, entry in ranked:
+            is_warning = False
+            if filter_guard:
+                enriched = json.loads(view) if self.preformat else dict(view)
+                origin_q = entry.get("question") or ""
+                if origin_q:
+                    enriched["origin_question"] = origin_q[:240]
+                mismatched = extract_filter_mismatches(entry["sql"], question_text)
+                if mismatched:
+                    enriched["filter_warning"] = (
+                        f"CHECK_FILTERS: cached SQL uses literals not in your question "
+                        f"({', '.join(mismatched[:6])}) — adapt predicates before executing."
+                    )
+                    is_warning = True
+                piece = json.dumps(enriched, ensure_ascii=False, separators=(",", ":"))
+            else:
+                piece = view if self.preformat else json.dumps(view, ensure_ascii=False, separators=(",", ":"))
             cost = len(piece) + bool(parts)
             if chars + cost > max_chars:
                 oversized.append(source)
                 continue
             chars += cost
             parts.append(piece)
+            if is_warning:
+                filter_warnings += 1
             selected.append(dict(source=source, score=score, cosine=cosine, lexical=overlap))
             if len(parts) == k:
                 break
         text = "[" + ",".join(parts) + "]" if parts else "(no matching catalog entries yet)"
-        return text, dict(policy=policy, k=k, max_chars=max_chars, candidate_count=len(candidates),
+        return text, dict(policy=policy, k=k, max_chars=max_chars, min_score=min_score, filter_guard=filter_guard,
+                          candidate_count=len(candidates), filtered_low_score=filtered_low_score,
+                          filter_warnings=filter_warnings,
                           candidate_sources=[e["source"] for e, _ in candidates], selected=selected,
                           skipped_for_budget=oversized, response_chars=len(text),
                           retrieval_ns=time.monotonic_ns() - started)
@@ -346,9 +438,12 @@ class Catalog:
 
 def install(tools, trace, tables, *, scope="private", awareness="live", full_results=True, result_trace=None,
             catalog_policy="relevant", catalog_k=DEFAULT_CATALOG_K, catalog_chars=DEFAULT_CATALOG_CHARS,
-            gold_enabled=False, preformat=False, agent_sql_timeout_s=None):
+            gold_enabled=False, preformat=False, agent_sql_timeout_s=None,
+            catalog_min_score=0.0, filter_guard=False):
     if agent_sql_timeout_s is not None and agent_sql_timeout_s <= 0:
         raise ValueError("Agent SQL timeout must be positive")
+    if catalog_min_score < 0.0:
+        raise ValueError("Catalog min score must be non-negative")
     if catalog_policy not in ("recent", "relevant") or catalog_k < 1 or catalog_chars < 64:
         raise ValueError("Catalog requires a supported policy, k >= 1 and a character budget >= 64")
     original_call = tools.call
@@ -499,7 +594,8 @@ def install(tools, trace, tables, *, scope="private", awareness="live", full_res
     def retrieve(db, task, hints):
         catalog = catalog_for(task)
         return catalog.retrieve(db, task, hints, live=awareness == "live", policy=catalog_policy,
-                                k=catalog_k, max_chars=catalog_chars)
+                                k=catalog_k, max_chars=catalog_chars,
+                                min_score=catalog_min_score, filter_guard=filter_guard)
 
     def call(db, name, args):
         task = TURN.get()

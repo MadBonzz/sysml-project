@@ -76,8 +76,12 @@ def environment(name, p, temp):
     db = Path(env.get("W3_DB_ROOT", SHARED))
     published = ARTIFACTS / "w3-repeat-and-fewshot"
     expanded = ARTIFACTS / "w3-december-repeat/workloads"
+    if p["delivery"] not in ("dispatch", "system_prefix", "tool", "vram"):
+        raise ValueError(f"Unsupported catalog delivery: {p['delivery']}")
+    if p["catalog_policy"] not in ("relevant", "recent"):
+        raise ValueError(f"Unsupported catalog policy: {p['catalog_policy']}")
     factor = p["repeat"]
-    n = 3000 if factor else 1000
+    n = int(env.get("W3_N") or (3000 if factor else 1000))
     stream = materialize(Path(env.get("W3_STREAM", expanded / f"w3_repeat{factor}.jsonl.gz"
                          if factor else briefs / "streams/w3_mix_s0.jsonl")), temp)
     model_key = {"Qwen/Qwen3-14B": "W3_14B_MODEL_PATH",
@@ -88,7 +92,8 @@ def environment(name, p, temp):
             raise ValueError(f"Set {model_key} to the local {p['model']} snapshot")
         model = (base / "agent-model.path").read_text().strip()
     for key in ("W3_FEWSHOT_ORDER", "W3_DEMO_POLICY", "W3_COMPARISON_JOB", "W3_BUILD_LAYOUTS",
-                "W3_POOL", "W3_PUBLIC_LAYOUTS", "W3_DEMO_IPC"):
+                "W3_POOL", "W3_PUBLIC_LAYOUTS", "W3_DEMO_IPC",
+                "W3_CATALOG_MIN_SCORE", "W3_FILTER_GUARD", "W3_AUTO_VERIFY"):
         env.pop(key, None)
     settings = dict(PROFILE=name, PROFILE_CONFIG=json.dumps(p, sort_keys=True), CODE=SOURCE, ROUTER_HOME=cpu, RUNTIME_ENV=gpu, VARIANT="custom",
                     N=n, RATE=p["rate"], SEED=0, ASSIGNMENT_SEED=0, ASSIGNMENT=p["assignment"],
@@ -96,7 +101,9 @@ def environment(name, p, temp):
                     THINKING=int(p["thinking"]), MAX_TOKENS=p["tokens"], GRANITE_PROMPT=int(p["granite_prompt"]),
                     DRAIN_S=p["drain"], ENCODER_SCOPE=p["encoder"], SQL_POLICY=p["sql_policy"],
                     SQL_SCOPE="task" if p["pool"] else "private", AGENT_SQL_TIMEOUT_S=p["sql_timeout"],
-                    AWARENESS="live", RESULTS="full", CATALOG_POLICY="relevant", CATALOG_K=10,
+                    AWARENESS="live", RESULTS="full", CATALOG_POLICY=p["catalog_policy"],
+                    CATALOG_MIN_SCORE=p["catalog_min_score"], FILTER_GUARD=int(p["filter_guard"]),
+                    AUTO_VERIFY=int(p["auto_verify"]), CATALOG_K=10,
                     CATALOG_CHARS=32768, HISTORY_SIZE=64, BATCH=16, CATALOG_DELIVERY=p["delivery"],
                     CATALOG_PREFORMAT=int(p["preformat"]), GOLD_SEED_COUNT=p["gold"])
     required = [Path(model)/"config.json", cpu/"env/bin/python", gpu/"bin/vllm", cpu/"versions.txt",

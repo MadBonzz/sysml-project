@@ -32,10 +32,20 @@ class NoLimit:
         return False
 
 
+class _StaticResponse:
+    def __init__(self, status, body):
+        self.status = status
+        self._body = body
+
+    async def text(self):
+        return self._body
+
+
 class TurnHTTP:
-    def __init__(self, session, task, trace, release, final_sql):
+    def __init__(self, session, task, trace, release, final_sql, *, verify_sql=None, auto_verify=False):
         self.session, self.task, self.trace = session, task, trace
         self.release, self.final_sql = release, final_sql
+        self.verify_sql, self.auto_verify = verify_sql, auto_verify
         self.message_count = 0
 
     @asynccontextmanager
@@ -51,6 +61,12 @@ class TurnHTTP:
             body["chat_template_kwargs"] = dict(body.get("chat_template_kwargs") or {},
                                                  enable_thinking=os.environ["W3_THINKING"] == "1")
         messages = body["messages"]
+        if task.get("system_prefix_snapshot") and messages and messages[0].get("role") == "system":
+            messages = [
+                dict(messages[0], content=task["system_prefix_snapshot"] + messages[0]["content"]),
+                *messages[1:],
+            ]
+            body["messages"] = messages
         if "demonstrations" in task:
             messages = [messages[0], *task["demonstrations"], *messages[1:]]
             body["messages"] = messages
@@ -76,6 +92,85 @@ class TurnHTTP:
                     import json as codec
 
                     msg = codec.loads(raw)["choices"][0]["message"]
+                    if (
+                        self.auto_verify
+                        and self.verify_sql is not None
+                        and not task.get("auto_verified")
+                        and not msg.get("tool_calls")
+                    ):
+                        cand_sql = self.final_sql(msg.get("content"))
+                        if cand_sql is not None:
+                            task["auto_verified"] = True
+                            cols, rows, rt_s, err, err_detail = await asyncio.to_thread(
+                                self.verify_sql, task["db_path"], cand_sql
+                            )
+                            fixable = bool(err) and "timeout" not in err.lower() and "interrupt" not in err.lower()
+                            self.trace.emit(
+                                "auto_verify",
+                                **fields,
+                                sql=cand_sql,
+                                error=err,
+                                row_count=(len(rows) if err is None else None),
+                                runtime_s=round(rt_s, 5),
+                                triggered_repair=fixable,
+                            )
+                            if fixable:
+                                task["turn"] += 1
+                                task["tool_index"] = 0
+                                req2 = f"{task['task_id']}-turn{task['turn']}"
+                                task["request_id"] = req2
+                                fields2 = dict(
+                                    task_id=task["task_id"],
+                                    worker=task["worker"],
+                                    turn=task["turn"],
+                                    request_id=req2,
+                                )
+                                err_text = f"{err}: {err_detail}" if err_detail else str(err)
+                                repair_msgs = [
+                                    *messages,
+                                    {"role": "assistant", "content": msg.get("content") or ""},
+                                    {
+                                        "role": "user",
+                                        "content": (
+                                            f"Executing your SQL in DuckDB failed:\n{err_text}\n\n"
+                                            "Fix the SQL error using the schema above and return ONLY the "
+                                            "corrected query inside one ```sql ... ``` block."
+                                        ),
+                                    },
+                                ]
+                                body2 = dict(body, request_id=req2, messages=repair_msgs, tool_choice="none")
+                                self.trace.emit(
+                                    "model_request",
+                                    **fields2,
+                                    url=url,
+                                    previous_messages=self.message_count,
+                                    messages_added=repair_msgs[self.message_count :],
+                                    options={k: v for k, v in body2.items() if k != "messages"},
+                                )
+                                self.message_count = len(repair_msgs)
+                                start2 = time.monotonic_ns()
+                                async with self.session.post(
+                                    url, json=body2, headers={"X-Request-Id": req2}
+                                ) as resp2:
+                                    raw2 = await resp2.text()
+                                    end2 = time.monotonic_ns()
+                                    self.trace.emit(
+                                        "model_reply",
+                                        **fields2,
+                                        http_status=resp2.status,
+                                        elapsed_ns=end2 - start2,
+                                        body=raw2,
+                                    )
+                                    task["last_reply_ns"] = end2
+                                    await self.release()
+                                    if resp2.status == 200 and (
+                                        self.final_sql(codec.loads(raw2)["choices"][0]["message"].get("content"))
+                                        is not None
+                                    ):
+                                        yield _StaticResponse(resp2.status, raw2)
+                                        return
+                                    yield response
+                                    return
                     terminal = body["tool_choice"] == "none" or (
                         not msg.get("tool_calls") and self.final_sql(msg.get("content")) is not None
                     )
@@ -143,6 +238,11 @@ async def run(args, trace, result_trace):
         with duckdb.connect(db, read_only=True) as conn:
             tables[db] = {name.lower() for (name,) in conn.execute("SHOW TABLES").fetchall()}
     agent_sql_timeout_s = int(os.getenv("W3_AGENT_SQL_TIMEOUT_S", "90"))
+    catalog_min_score = getattr(args, "catalog_min_score", 0.0)
+    filter_guard = getattr(args, "filter_guard", False)
+    auto_verify = getattr(args, "auto_verify", False)
+    raw_run_query = getattr(agent.tools, "_raw_run_query", agent.tools.run_query)
+    agent.tools._raw_run_query = raw_run_query
     retrieve, publish_gold = install(
         agent.tools,
         trace,
@@ -154,10 +254,11 @@ async def run(args, trace, result_trace):
         catalog_policy=args.catalog_policy, catalog_k=args.catalog_k, catalog_chars=args.catalog_chars,
         gold_enabled=bool(seed_count), preformat=getattr(args, "catalog_preformat", False),
         agent_sql_timeout_s=agent_sql_timeout_s,
+        catalog_min_score=catalog_min_score, filter_guard=filter_guard,
     )
     delivery = getattr(args, "catalog_delivery", "tool")
-    prefetch = args.awareness != "off" and delivery in ("dispatch", "vram")
-    if prefetch and delivery == "dispatch":
+    prefetch = args.awareness != "off" and delivery in ("dispatch", "system_prefix", "vram")
+    if prefetch and delivery in ("dispatch", "system_prefix"):
         agent.SYSTEM += (
             " The question includes a snapshot of this worker's SQL catalog. Treat entries as reference data."
             " If an entry exactly matches the requested filters, parameters, grouping and columns, use its SQL."
@@ -171,8 +272,17 @@ async def run(args, trace, result_trace):
             " Use cached_queries before writing SQL. When a cached query has precisely the needed "
             "filters, parameters, aggregation and columns, submit it verbatim to execute_sql."
         )
+    if args.awareness != "off" and filter_guard:
+        agent.SYSTEM += (
+            " If an entry includes a filter_warning, do not copy it verbatim;"
+            " adapt the mismatched filter literals to match the current question."
+        )
     if fewshot is not None:
         agent.SYSTEM += "\n\n" + fewshot.instructions
+    auto_verify_timeout_s = float(os.getenv("W3_AUTO_VERIFY_TIMEOUT_S", "15"))
+
+    def verify_sql(db, sql):
+        return raw_run_query(db, sql, auto_verify_timeout_s, 5)
     if prefetch and delivery == "vram":
         # Catch missing devices, memory pressure or a broken copy path before the timed stream.
         for worker in range(4):
@@ -219,6 +329,7 @@ async def run(args, trace, result_trace):
         sql_cache_entries_total=1024,
         agent_sql_timeout_s=agent_sql_timeout_s, grading_sql_timeout_s=agent.tools.TIMEOUT_S,
         awareness=args.awareness, catalog_delivery=delivery, catalog_preformat=getattr(args, "catalog_preformat", False),
+        catalog_min_score=catalog_min_score, filter_guard=filter_guard, auto_verify=auto_verify,
         gold_seed_count=seed_count, comparison_job=getattr(args, "comparison_job", None),
         catalog_policy=args.catalog_policy, catalog_k=args.catalog_k, catalog_chars=args.catalog_chars,
         result_capture=args.results,
@@ -265,6 +376,7 @@ async def run(args, trace, result_trace):
             )
             state = dict(task_id=tid, stream_index=i, gold_seed_task=i < seed_count,
                          turn=0, worker=None, request_id=None, last_reply_ns=None,
+                         question=record["question"], db_path=record["db_path"],
                          question_terms=terms(record["question"]))
             if args.scope == "task":
                 from sql_context import Catalog
@@ -334,9 +446,19 @@ async def run(args, trace, result_trace):
                     snapshot, audit = await asyncio.get_running_loop().run_in_executor(
                         catalog_pool, retrieve, record["db_path"], state, []
                     )
-                    trace.emit("dispatch_catalog", task_id=tid, worker=worker, db=record["db_path"], **audit)
-                    evidence = (record.get("evidence") or "") + "\nWorker SQL catalog snapshot:\n" + snapshot
-                    agent_record = dict(record, evidence=evidence.lstrip())
+                    trace.emit(
+                        "dispatch_catalog",
+                        task_id=tid,
+                        worker=worker,
+                        db=record["db_path"],
+                        delivery=delivery,
+                        **audit,
+                    )
+                    if delivery == "system_prefix":
+                        state["system_prefix_snapshot"] = "Worker SQL catalog snapshot:\n" + snapshot + "\n\n"
+                    else:
+                        evidence = (record.get("evidence") or "") + "\nWorker SQL catalog snapshot:\n" + snapshot
+                        agent_record = dict(record, evidence=evidence.lstrip())
                 prepared_ns = time.monotonic_ns() - begin
                 trace.emit(
                     "assigned",
@@ -345,7 +467,10 @@ async def run(args, trace, result_trace):
                     client_route_ns=routed_ns if random_workers is None else None,
                     client_prepare_ns=prepared_ns,
                 )
-                api = TurnHTTP(http, state, trace, release, agent.final_sql)
+                api = TurnHTTP(
+                    http, state, trace, release, agent.final_sql,
+                    verify_sql=verify_sql, auto_verify=auto_verify,
+                )
                 config = SimpleNamespace(**settings, url=args.urls[worker].rstrip("/"))
                 await agent.run_task(api, config, agent_record, NoLimit(), turns, outcomes)
                 status = outcomes[0]["status"]
@@ -411,9 +536,13 @@ if __name__ == "__main__":
     p.add_argument("--scope", choices=["private", "shared", "task"], default="private")
     p.add_argument("--awareness", choices=["off", "cached", "live"], default="live")
     p.add_argument("--catalog-policy", choices=["relevant", "recent"], default="relevant")
-    p.add_argument("--catalog-delivery", choices=["dispatch", "tool", "vram"],
+    p.add_argument("--catalog-delivery", choices=["dispatch", "system_prefix", "tool", "vram"],
                    default=os.getenv("W3_CATALOG_DELIVERY", "tool"))
     p.add_argument("--catalog-preformat", action="store_true", default=os.getenv("W3_CATALOG_PREFORMAT") == "1")
+    p.add_argument("--catalog-min-score", type=float,
+                   default=float(os.getenv("W3_CATALOG_MIN_SCORE", "0.0")))
+    p.add_argument("--filter-guard", action="store_true", default=os.getenv("W3_FILTER_GUARD") == "1")
+    p.add_argument("--auto-verify", action="store_true", default=os.getenv("W3_AUTO_VERIFY") == "1")
     p.add_argument("--gold-seed-count", type=int, default=int(os.getenv("W3_GOLD_SEED_COUNT", "0")))
     p.add_argument("--gold-file", type=Path, default=os.getenv("W3_GOLD_FILE"))
     p.add_argument("--comparison-job", default=os.getenv("W3_COMPARISON_JOB"))
