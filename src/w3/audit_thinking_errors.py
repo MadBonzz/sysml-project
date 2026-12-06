@@ -24,15 +24,25 @@ BUCKETS = (
 FIXABLE_BUCKETS = ("no_such_column", "no_such_table", "syntax", "operational")
 
 
+def _unwrap(record: dict) -> dict:
+    outcome = record.get("outcome")
+    if isinstance(outcome, dict):
+        merged = dict(record)
+        merged.update(outcome)
+        return merged
+    return record
+
+
 def classify_record(record: dict) -> str:
     """Classify one task-outcome record into a mutually exclusive bucket."""
-    if record.get("correct_final_sql") or record.get("correct"):
+    rec = _unwrap(record)
+    if rec.get("correct_final_sql") or rec.get("correct"):
         return "correct"
-    sql = (record.get("pred_sql") or record.get("final_sql") or "").strip()
-    status = str(record.get("status") or "")
+    sql = (rec.get("pred_sql") or rec.get("final_sql") or "").strip()
+    status = str(rec.get("status") or "")
     if not sql or (status.startswith(("llm_error", "exception", "cancelled", "max_turns")) and not sql):
         return "no_answer"
-    pred_error = str(record.get("pred_error") or "").strip()
+    pred_error = str(rec.get("pred_error") or "").strip()
     if pred_error:
         err = pred_error.lower()
         if "timeout" in err or "interrupt" in err:
@@ -57,12 +67,12 @@ def audit_file(path: Path) -> dict:
             line = line.strip()
             if not line:
                 continue
-            record = json.loads(line)
+            record = _unwrap(json.loads(line))
             total += 1
             bucket = classify_record(record)
             counts[bucket] += 1
             if bucket in FIXABLE_BUCKETS:
-                tenant = str(record.get("tenant") or "unknown")
+                tenant = str(record.get("tenant") or record.get("db") or "unknown")
                 fixable_by_tenant[tenant] += 1
     stem = path.name[:-9] if path.name.endswith(".jsonl.gz") else path.stem
     fixable = sum(counts[b] for b in FIXABLE_BUCKETS)
