@@ -1,3 +1,0 @@
-{
-  "proposal": "Here’s the canonicalized PostgreSQL `SELECT` statement:\n\n```sql\nSELECT s_quantity FROM stock WHERE s_w_id = 1 AND s_i_id = 42;\n```\n\n**Key points:**\n- Formatting is consistent with PostgreSQL conventions.\n- Integer conditions in the `WHERE` clause are sorted consistently (`s_w_id` before `s_i_id`).\n- Column names, types, and ordering are preserved.\n- No parameters are involved in this query."
-}

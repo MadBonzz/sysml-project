@@ -1,3 +1,0 @@
-{
-  "proposal": "Here is the equivalent PostgreSQL SELECT statement with canonicalized formatting:\n\n```sql\nSELECT AVG(patsim) AS mean_patsim\nFROM advancedbehavior;\n```\n\nNote: Table and column names are typically written in lowercase in PostgreSQL for consistency, unless they are quoted. If the table name is actually mixed case or uppercase, it should be quoted, but based on the provided query, I assumed it follows the common lowercase convention."
-}

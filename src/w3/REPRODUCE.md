@@ -85,27 +85,43 @@ printf '%s\n' "random=$random_job semantic=$semantic_job gold=$gold_job preforma
 
 Follow-ups check the reference stream, database stamps, model path, agent files, router, encoder and briefs before starting model servers. Keep the semantic trace and inputs available. For a manual preflight after its dependencies finish, run `W3_VARIANT=gold100 bash run_node.sbatch --check-only` or use `cpuformat`. Jobs write to `$SCRATCH/w3-router/traces/JOB_ID`. Verify `sacct -X -j JOB_ID` shows completion, all 1,000 tasks ended, and the eight engine shards each have a matching `.flushed` marker. Ending these batch jobs releases their nodes.
 
-## Reduce new traces and regenerate plots
+## Analyze a new replay
 
-Use Python 3.11+ on Linux for reductions. A separate CPU analysis environment can use `python -m pip install numpy pandas matplotlib reportlab`. Run from `$W3_CODE`; replace shell variables with actual job IDs if starting in another shell.
+From the repository root, use [export_december_runs.py](export_december_runs.py)
+to reduce fresh trace directories to run and per-question CSVs. For paired
+comparisons on the pilot stream, use [compare_followup.py](compare_followup.py)
+with a reference and a follow-up trace directory.
 
 ```bash
 t="$SCRATCH/w3-router/traces"
-out="$SCRATCH/w3-router/analysis/$W3_COMPARISON_JOB"
-mkdir -p "$out"
-python compare_pilot.py "$t/${random_job%%;*}" "$t/$W3_COMPARISON_JOB" "$out/routing"
-python plot_pilot.py "$out/routing"
-python compare_followup.py "$t/$W3_COMPARISON_JOB" "$t/${gold_job%%;*}" > "$out/gold-paired.json"
-python compare_followup.py "$t/$W3_COMPARISON_JOB" "$t/${format_job%%;*}" > "$out/preformat-paired.json"
-python reduce_gold.py "$t" "$out/gold" --reference-job "$W3_COMPARISON_JOB" --gold-job "${gold_job%%;*}"
-python analyze_gold.py "$out/gold"
-python reduce_preformat.py "$t" "$out/preformat" --reference-job "$W3_COMPARISON_JOB" --preformat-job "${format_job%%;*}"
-python analyze_preformat.py "$out/preformat"
+python src/w3/export_december_runs.py ./my-results "$t/$W3_COMPARISON_JOB"
+python src/w3/compare_followup.py "$t/$W3_COMPARISON_JOB" "$t/${gold_job%%;*}"
 ```
 
-For interpretation use the generated tables and charts for the new IDs. The checked-in narrative reports describe the published runs. Input order and arrival seed are reproducible; concurrent tool completion, routing decisions and cache history can vary. Use matched question IDs for latency, all measured arrivals for accuracy and deadline success, and positions 101–1,000 for the primary gold-seeding comparison.
+Queueing and tool completion can vary even with the same input order and seed.
+For paired latency use matched question IDs. For accuracy use all measured
+arrivals. The primary gold-seeding comparison uses positions 101?1,000.
 
-To rebuild the **published reports** from the repository's bundled evidence, install `pandas numpy pillow python-docx lxml cairosvg` with a working Cairo runtime. Run `python src/w3/report_appendices.py` then `python src/w3/report_combined.py`. The Word documents can be exported as PDFs with Word or LibreOffice. The original routing figures, per-call and per-question tables, and archived reports remain in their respective artifact directories. Multi-gigabyte raw traces, generated databases and model weights are external inputs.
+## Rebuild the historical W3 analyses
+
+The original plotters, reducers, report builders, workload generators and
+one-off pilot deployment scripts are pinned to the last revision that carried
+them. To reproduce those analyses, export the W3 source and the matching W3
+evidence into a separate directory from a checkout with that revision.
+
+```bash
+historical=$(mktemp -d)
+git archive e56142ab34412cf0215b8e873bd404d9d2382d11 src/w3 \
+    artifacts/gold-62262467 artifacts/preformat-62262862 \
+    artifacts/w3-router-20261129-1k60 artifacts/w3-consolidated |
+    tar -x -C "$historical"
+cd "$historical"
+```
+
+Read `src/w3/REPRODUCE.md` in the exported directory for the original commands. The report builders use the bundled evidence. Raw replay
+traces, databases and model weights remain on team storage. For the original
+December launches, the [December launch archive](../../artifacts/w3-task-outcomes/README.md)
+includes the deployment sources and the benchmark settings.
 
 ## December campaign replay guides
 

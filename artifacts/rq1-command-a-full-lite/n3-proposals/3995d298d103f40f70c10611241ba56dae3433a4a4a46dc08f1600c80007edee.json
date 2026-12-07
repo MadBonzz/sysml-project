@@ -1,3 +1,0 @@
-{
-  "proposal": "Here is the equivalent PostgreSQL SELECT statement with canonicalized formatting:\n\n```sql\nSELECT s_quantity \nFROM stock \nWHERE s_w_id = 1 \n  AND s_i_id = 42;\n```\n\n**Key changes:**\n- Sorted WHERE clause conditions with the smaller integer value first (`s_w_id = 1` before `s_i_id = 42`).\n- Added consistent spacing and line breaks for readability.\n- Preserved the original column name (`s_quantity`) and parameter positions."
-}

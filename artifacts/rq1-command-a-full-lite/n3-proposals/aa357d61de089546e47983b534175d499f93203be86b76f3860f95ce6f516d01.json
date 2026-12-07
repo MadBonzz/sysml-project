@@ -1,3 +1,0 @@
-{
-  "proposal": "SELECT\n    rd.bottypeval AS robot_type,\n    AVG(mf.faultpredscore) AS avg_sis,\n    MAX(mf.faultpredscore) AS max_sis\nFROM\n    robot_details AS rd\nJOIN\n    maintenance_and_fault AS mf ON rd.botdetreg = mf.upkeeprobot\nWHERE\n    mf.faultpredscore IS NOT NULL\nGROUP BY\n    rd.bottypeval\nORDER BY\n    avg_sis DESC;"
-}

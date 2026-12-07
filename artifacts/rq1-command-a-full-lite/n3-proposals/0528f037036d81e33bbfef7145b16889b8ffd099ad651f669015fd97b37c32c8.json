@@ -1,3 +1,0 @@
-{
-  "proposal": "SELECT \n    signalregistry AS signal_identifier,\n    centerfreqmhz AS central_frequency,\n    freqdrifthzs AS drift_rate,\n    bwhz / freqmhz AS bandwidth_ratio,\n    freqdrifthzs AS ntm_classification\nFROM \n    signals\nWHERE \n    signalclass = 'Narrowband';\n```\n\nThis query remains the same as it is already well-formatted and follows the PostgreSQL conventions. The column aliases are preserved, and the `WHERE` clause is straightforward with a simple condition. The arithmetic operation in the `SELECT` clause is also correctly formatted."
-}

@@ -1,3 +1,0 @@
-{
-  "proposal": "SELECT \n    s.questregistry AS scan_id,\n    p.vesseltag AS project,\n    st.zonelabel AS site,\n    s.chronotag AS timestamp,\n    spc.scanresolmm AS resolution,\n    spc.pointdense AS density,\n    spc.coverpct AS coverage,\n    spc.noisedb AS noise_level\nFROM \n    scans s\nJOIN \n    projects p ON s.arcref = p.arcregistry\nJOIN \n    sites st ON s.zoneref = st.zoneregistry\nJOIN \n    scanpointcloud spc ON s.arcref = spc.arcref\nWHERE \n    spc.noisedb < 1.5;"
-}

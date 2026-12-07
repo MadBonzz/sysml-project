@@ -1,3 +1,0 @@
-{
-  "proposal": "SELECT \n    upkeeprobot AS robot_id,\n    (faultpredscore * 1000000 / (rulhours + 1)) AS maintenance_priority,\n    faultpredscore AS fault_score,\n    rulhours AS remaining_life,\n    rects AS timestamp\nFROM \n    maintenance_and_fault\nJOIN \n    robot_record ON upkeeprobot = botcode\nORDER BY \n    maintenance_priority DESC;"
-}

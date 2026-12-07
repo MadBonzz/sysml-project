@@ -1,3 +1,0 @@
-{
-  "proposal": "Here’s the canonicalized PostgreSQL `SELECT` statement:\n\n```sql\nSELECT s_quantity AS qty \nFROM stock \nWHERE s_i_id = 42 \nORDER BY qty ASC;\n```\n\n**Key changes:**\n- Replaced `1` in `ORDER BY` with the actual column alias `qty` for clarity and consistency.\n- Added a space after `SELECT`, `FROM`, and `WHERE` for canonical formatting."
-}

@@ -1,0 +1,88 @@
+{
+  "methods": {
+    "anchored_actual": {
+      "n": 120,
+      "correct": 40,
+      "relaxed_correct": 40,
+      "previous_correct": 40,
+      "previous_text_matches": 120,
+      "previous_answer_matches": 120,
+      "wins_vs_exact": 13,
+      "losses_vs_exact": 13,
+      "median_online_prefix_ms": 41.7518499889411
+    },
+    "anchored_adjacent": {
+      "n": 120,
+      "correct": 40,
+      "relaxed_correct": 40,
+      "previous_correct": 40,
+      "previous_text_matches": 63,
+      "previous_answer_matches": 93,
+      "wins_vs_exact": 11,
+      "losses_vs_exact": 11,
+      "median_online_prefix_ms": 41.3830500037875
+    },
+    "bare_actual": {
+      "n": 120,
+      "correct": 30,
+      "relaxed_correct": 30,
+      "previous_correct": 30,
+      "previous_text_matches": 120,
+      "previous_answer_matches": 120,
+      "wins_vs_exact": 11,
+      "losses_vs_exact": 21,
+      "median_online_prefix_ms": 41.119699977571145
+    },
+    "bare_adjacent": {
+      "n": 120,
+      "correct": 36,
+      "relaxed_correct": 36,
+      "previous_correct": 30,
+      "previous_text_matches": 59,
+      "previous_answer_matches": 84,
+      "wins_vs_exact": 13,
+      "losses_vs_exact": 17,
+      "median_online_prefix_ms": 41.032399982213974
+    },
+    "exact": {
+      "n": 120,
+      "correct": 40,
+      "relaxed_correct": 40,
+      "previous_correct": 40,
+      "previous_text_matches": 120,
+      "previous_answer_matches": 120,
+      "wins_vs_exact": 0,
+      "losses_vs_exact": 0,
+      "median_online_prefix_ms": 55.603049986530095
+    },
+    "singleton": {
+      "n": 120,
+      "correct": 41,
+      "relaxed_correct": 41,
+      "previous_correct": null,
+      "previous_text_matches": null,
+      "previous_answer_matches": null,
+      "wins_vs_exact": 10,
+      "losses_vs_exact": 9,
+      "median_online_prefix_ms": 10.087250004289672
+    }
+  },
+  "diagnostics": {
+    "bare": {
+      "layer_comparisons": 420,
+      "questions": 120,
+      "max_key_relative_l2": 4.492942389333621e-05,
+      "max_value_relative_l2": 0.00011234779231017455,
+      "max_first_token_tv": 1.667485776124522e-05,
+      "first_token_argmax_matches": 120
+    },
+    "anchored": {
+      "layer_comparisons": 420,
+      "questions": 120,
+      "max_key_relative_l2": 7.058895789668895e-06,
+      "max_value_relative_l2": 2.070900700346101e-05,
+      "max_first_token_tv": 1.8270853615831584e-05,
+      "first_token_argmax_matches": 120
+    }
+  }
+}

@@ -12,6 +12,6 @@ Start with the [project results and evaluation walkthrough](../../README.md). Al
 | Select demonstrations and protect reusable token prefixes | [fewshot.py](fewshot.py), [build_layouts.py](build_layouts.py), [admission.py](w3trace/admission.py) |
 | Capture engine and speculative decoding events | [w3trace/](w3trace/) |
 | Route across models or separate prefill and decode | [split_pool/](split_pool/) |
-| Build repeat-factor workloads and export per-task results | [repeat3k/](repeat3k/), [export_december_runs.py](export_december_runs.py) |
+| Prepare prefix layouts and export per-task results | [layouts.py](repeat3k/layouts.py), [export_december_runs.py](export_december_runs.py) |
 
 See the [reproduction guide](REPRODUCE.md) for frozen replays and the [design notes](DESIGN.md) for the original proposals, trace fields and cold-start study.

@@ -7,10 +7,7 @@ from .policies import Config
 
 
 def cells(track, base, peak):
-    if track == "rq1":
-        for n in range(4):
-            yield {"normalizer": "N" + str(n)}, replace(base, normal="N" + str(n))
-    elif track == "rq2a":
+    if track == "rq2a":
         for i in range(5):
             yield {}, replace(base, invalid=f"I{i}", capacity=None)
     elif track == "rq2b":
@@ -48,9 +45,7 @@ def sweep(ops, catalog, track, seed, scenario, split, warm=0.2, base=None):
     part = ops[:boundary] if split == "tune" else ops[boundary:]
     if not part:
         raise ValueError("empty chronological split")
-    if track in {"rq2a", "rq2b", "rq3"} and any(
-        o.get("source") != "controlled-ch" for o in part
-    ):
+    if any(op.get("source") != "controlled-ch" for op in part):
         raise ValueError("RQ2/RQ3 require controlled CH input")
     peak = (
         simulate(part, catalog, replace(base, capacity=None, refresh="R0"), warm)[

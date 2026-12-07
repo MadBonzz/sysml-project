@@ -1,3 +1,0 @@
-{
-  "proposal": "Here is the canonicalized PostgreSQL `SELECT` statement:\n\n```sql\nSELECT\n    o.observstation AS observatory_name,\n    o.lunarstage AS current_moon_phase,\n    AVG(o.lunardistdeg) AS average_lunar_interference,\n    COUNT(s.signalregistry) AS count_of_problematic_events\nFROM\n    observatories AS o\nJOIN\n    telescopes AS t ON o.observstation = t.observstation\nJOIN\n    signals AS s ON t.telescregistry = s.telescref\nGROUP BY\n    o.observstation, o.lunarstage\nORDER BY\n    average_lunar_interference;\n```\n\nThis query remains the same as it is already well-formatted and follows PostgreSQL conventions. The column names, types, ordering, and parameter positions are preserved."
-}

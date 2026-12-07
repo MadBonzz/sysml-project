@@ -1,3 +1,0 @@
-{
-  "proposal": "SELECT \n    zoneregistry AS site_code,\n    zonelabel AS site_designation,\n    COUNT(*) AS quality_index\nFROM \n    sites\nGROUP BY \n    zoneregistry, zonelabel\nORDER BY \n    quality_index DESC;"
-}

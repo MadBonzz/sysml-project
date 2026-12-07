@@ -1,3 +1,0 @@
-{
-  "proposal": "SELECT \n    t1.regmaintregistry,\n    t2.containregistry\nFROM \n    regulatoryandmaintenance AS t1\nJOIN \n    container AS t2 ON t1.shipgov = t2.shipown;\n```\n\nThis PostgreSQL query is already well-formatted and does not require any changes. It selects the `regmaintregistry` column from the `regulatoryandmaintenance` table (aliased as `t1`) and the `containregistry` column from the `container` table (aliased as `t2`). The tables are joined on the condition that the `shipgov` column in `t1` matches the `shipown` column in `t2`. The formatting, column names, types, ordering, and parameter positions are preserved."
-}
