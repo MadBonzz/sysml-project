@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import random
+import re
 import sys
 import time
 from types import SimpleNamespace
@@ -42,10 +43,12 @@ class _StaticResponse:
 
 
 class TurnHTTP:
-    def __init__(self, session, task, trace, release, final_sql, *, verify_sql=None, auto_verify=False):
+    def __init__(self, session, task, trace, release, final_sql, *, verify_sql=None, auto_verify=False,
+                 schema_hint=None, verify_mode="exec"):
         self.session, self.task, self.trace = session, task, trace
         self.release, self.final_sql = release, final_sql
         self.verify_sql, self.auto_verify = verify_sql, auto_verify
+        self.schema_hint, self.verify_mode = schema_hint, verify_mode
         self.message_count = 0
 
     @asynccontextmanager
@@ -105,14 +108,21 @@ class TurnHTTP:
                                 self.verify_sql, task["db_path"], cand_sql
                             )
                             fixable = bool(err) and "timeout" not in err.lower() and "interrupt" not in err.lower()
+                            hint_text, hint_tables = (
+                                self.schema_hint(task["db_path"], cand_sql, err)
+                                if (fixable and self.schema_hint is not None)
+                                else ("", [])
+                            )
                             self.trace.emit(
                                 "auto_verify",
                                 **fields,
+                                verify_mode=self.verify_mode,
                                 sql=cand_sql,
                                 error=err,
                                 row_count=(len(rows) if err is None else None),
                                 runtime_s=round(rt_s, 5),
                                 triggered_repair=fixable,
+                                schema_tables=hint_tables,
                             )
                             if fixable:
                                 task["turn"] += 1
@@ -126,15 +136,22 @@ class TurnHTTP:
                                     request_id=req2,
                                 )
                                 err_text = f"{err}: {err_detail}" if err_detail else str(err)
+                                schema_block = (
+                                    f"\n\nExact DuckDB schema for referenced tables:\n{hint_text}"
+                                    if hint_text
+                                    else ""
+                                )
+                                verb = "Validating your SQL with DuckDB EXPLAIN" if self.verify_mode == "explain" else "Executing your SQL in DuckDB"
                                 repair_msgs = [
                                     *messages,
                                     {"role": "assistant", "content": msg.get("content") or ""},
                                     {
                                         "role": "user",
                                         "content": (
-                                            f"Executing your SQL in DuckDB failed:\n{err_text}\n\n"
-                                            "Fix the SQL error using the schema above and return ONLY the "
-                                            "corrected query inside one ```sql ... ``` block."
+                                            f"{verb} failed:\n{err_text}{schema_block}\n\n"
+                                            "Fix the SQL error using ONLY the exact table and column names "
+                                            "in the schema above, and return ONLY the corrected query inside "
+                                            "one ```sql ... ``` block."
                                         ),
                                     },
                                 ]
@@ -234,13 +251,21 @@ async def run(args, trace, result_trace):
                 or bank["databases"] != {db: database_stamp(db) for db in paths}):
             raise ValueError("Gold reference file does not match this stream prefix and database snapshot")
     tables = {}
+    schemas = {}
+    auto_verify = getattr(args, "auto_verify", False)
+    auto_verify_mode = getattr(args, "auto_verify_mode", os.getenv("W3_AUTO_VERIFY_MODE", "exec"))
     for db in {t["db_path"] for t in data}:
         with duckdb.connect(db, read_only=True) as conn:
-            tables[db] = {name.lower() for (name,) in conn.execute("SHOW TABLES").fetchall()}
+            tlist = sorted(name.lower() for (name,) in conn.execute("SHOW TABLES").fetchall())
+            tables[db] = set(tlist)
+            if auto_verify and auto_verify_mode == "explain":
+                schemas[db] = {
+                    t: [col for col, *_ in conn.execute(f'DESCRIBE "{t}"').fetchall()]
+                    for t in tlist
+                }
     agent_sql_timeout_s = int(os.getenv("W3_AGENT_SQL_TIMEOUT_S", "90"))
     catalog_min_score = getattr(args, "catalog_min_score", 0.0)
     filter_guard = getattr(args, "filter_guard", False)
-    auto_verify = getattr(args, "auto_verify", False)
     hide_catalog_tool = getattr(args, "hide_catalog_tool", False)
     raw_run_query = getattr(agent.tools, "_raw_run_query", agent.tools.run_query)
     agent.tools._raw_run_query = raw_run_query
@@ -291,7 +316,21 @@ async def run(args, trace, result_trace):
     auto_verify_timeout_s = float(os.getenv("W3_AUTO_VERIFY_TIMEOUT_S", "15"))
 
     def verify_sql(db, sql):
+        if auto_verify_mode == "explain":
+            clean = sql.strip().rstrip(";")
+            return raw_run_query(db, "EXPLAIN\n" + clean, auto_verify_timeout_s, 5)
         return raw_run_query(db, sql, auto_verify_timeout_s, 5)
+
+    def schema_hint_for(db, sql, err):
+        db_schemas = schemas.get(db) or {}
+        if not db_schemas:
+            return "", []
+        matched = [t for t in sorted(db_schemas) if re.search(rf"\b{re.escape(t)}\b", sql, re.IGNORECASE)]
+        matched = matched[:8]
+        lines = [f"- {t}: {', '.join(db_schemas[t])}" for t in matched]
+        if err == "no_such_table" or not matched:
+            lines.append("Available tables: " + ", ".join(sorted(db_schemas)))
+        return "\n".join(lines), matched
     if prefetch and delivery == "vram":
         # Catch missing devices, memory pressure or a broken copy path before the timed stream.
         for worker in range(4):
@@ -339,7 +378,7 @@ async def run(args, trace, result_trace):
         agent_sql_timeout_s=agent_sql_timeout_s, grading_sql_timeout_s=agent.tools.TIMEOUT_S,
         awareness=args.awareness, catalog_delivery=delivery, catalog_preformat=getattr(args, "catalog_preformat", False),
         catalog_min_score=catalog_min_score, filter_guard=filter_guard, auto_verify=auto_verify,
-        hide_catalog_tool=hide_catalog_tool,
+        auto_verify_mode=auto_verify_mode, hide_catalog_tool=hide_catalog_tool,
         gold_seed_count=seed_count, comparison_job=getattr(args, "comparison_job", None),
         catalog_policy=args.catalog_policy, catalog_k=args.catalog_k, catalog_chars=args.catalog_chars,
         result_capture=args.results,
@@ -480,6 +519,8 @@ async def run(args, trace, result_trace):
                 api = TurnHTTP(
                     http, state, trace, release, agent.final_sql,
                     verify_sql=verify_sql, auto_verify=auto_verify,
+                    schema_hint=(schema_hint_for if auto_verify_mode == "explain" else None),
+                    verify_mode=auto_verify_mode,
                 )
                 config = SimpleNamespace(**settings, url=args.urls[worker].rstrip("/"))
                 await agent.run_task(api, config, agent_record, NoLimit(), turns, outcomes)
@@ -553,6 +594,8 @@ if __name__ == "__main__":
                    default=float(os.getenv("W3_CATALOG_MIN_SCORE", "0.0")))
     p.add_argument("--filter-guard", action="store_true", default=os.getenv("W3_FILTER_GUARD") == "1")
     p.add_argument("--auto-verify", action="store_true", default=os.getenv("W3_AUTO_VERIFY") == "1")
+    p.add_argument("--auto-verify-mode", choices=["exec", "explain"],
+                   default=os.getenv("W3_AUTO_VERIFY_MODE", "exec"))
     p.add_argument("--hide-catalog-tool", action="store_true", default=os.getenv("W3_HIDE_CATALOG_TOOL") == "1")
     p.add_argument("--gold-seed-count", type=int, default=int(os.getenv("W3_GOLD_SEED_COUNT", "0")))
     p.add_argument("--gold-file", type=Path, default=os.getenv("W3_GOLD_FILE"))
