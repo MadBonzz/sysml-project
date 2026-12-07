@@ -25,7 +25,7 @@ Traceback (most recent call last):
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "D:\Projects\sysml-project\.venv\Lib\site-packages\httpcore\_backends\sync.py", line 126, in read
     with map_exceptions(exc_map):
-  File "D:\Projects\BIRD-Interact\.local\python\cpython-3.11.13-windows-x86_64-none\Lib\contextlib.py", line 158, in __exit__
+  File "<Python stdlib>\contextlib.py", line 158, in __exit__
     self.gen.throw(typ, value, traceback)
   File "D:\Projects\sysml-project\.venv\Lib\site-packages\httpcore\_exceptions.py", line 14, in map_exceptions
     raise to_exc(exc) from exc
@@ -60,7 +60,7 @@ Traceback (most recent call last):
                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "D:\Projects\sysml-project\.venv\Lib\site-packages\httpx\_transports\default.py", line 249, in handle_request
     with map_httpcore_exceptions():
-  File "D:\Projects\BIRD-Interact\.local\python\cpython-3.11.13-windows-x86_64-none\Lib\contextlib.py", line 158, in __exit__
+  File "<Python stdlib>\contextlib.py", line 158, in __exit__
     self.gen.throw(typ, value, traceback)
   File "D:\Projects\sysml-project\.venv\Lib\site-packages\httpx\_transports\default.py", line 118, in map_httpcore_exceptions
     raise mapped_exc(message) from exc

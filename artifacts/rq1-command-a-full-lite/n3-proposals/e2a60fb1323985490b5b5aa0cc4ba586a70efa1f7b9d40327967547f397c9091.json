@@ -1,3 +1,0 @@
-{
-  "proposal": "Here is the equivalent PostgreSQL `SELECT` statement with canonicalized formatting and sorted integer `WHERE` conjunctions (though there are no `WHERE` clauses in this query):\n\n```sql\nSELECT\n    t1.encodetype AS encoding_type,\n    t2.signalclass AS signal_class,\n    COUNT(*) AS occurrences,\n    AVG(t2.modindex) AS avg_complexity_measure,\n    AVG(t2.snrratio) AS avg_quality_ratio\nFROM\n    signaldecoding AS t1\nJOIN\n    signals AS t2 ON t1.signalref = t2.signalregistry\nGROUP BY\n    t1.encodetype, t2.signalclass;\n```\n\nThis query remains the same as the original since there are no `WHERE` clauses to sort, and the formatting is already consistent with canonical PostgreSQL style."
-}

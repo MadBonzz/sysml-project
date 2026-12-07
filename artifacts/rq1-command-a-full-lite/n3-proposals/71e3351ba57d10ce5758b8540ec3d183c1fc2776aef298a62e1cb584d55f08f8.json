@@ -1,3 +1,0 @@
-{
-  "proposal": "Here is the equivalent PostgreSQL `SELECT` statement with canonicalized formatting:\n\n```sql\nSELECT \n  SUM(realline) AS total_realized_pnl, \n  SUM(walletsum) AS total_account_balance, \n  (SUM(realline) / NULLIF(SUM(walletsum), 0)) AS profit_ratio \nFROM \n  accountbalances;\n```\n\nThis query remains the same as it is already well-formatted and follows PostgreSQL conventions. The `NULLIF` function ensures division by zero is handled correctly."
-}

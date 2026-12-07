@@ -1,3 +1,0 @@
-{
-  "proposal": "SELECT\n    SUM(realline) AS total_realized_pnl,\n    AVG(realline) AS avg_realized_pnl,\n    (SUM(realline) / SUM(walletsum)) AS profit_ratio\nFROM\n    accountbalances;\n```\n\nThis query calculates the total realized profit and loss (`total_realized_pnl`), the average realized profit and loss (`avg_realized_pnl`), and the profit ratio (`profit_ratio`) by dividing the total realized profit and loss by the total wallet sum from the `accountbalances` table. The results are presented in a single row with the specified column names."
-}

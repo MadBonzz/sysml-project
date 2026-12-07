@@ -1,3 +1,0 @@
-{
-  "proposal": "Here’s the canonicalized PostgreSQL `SELECT` statement:\n\n```sql\nSELECT s_quantity AS qty \nFROM stock \nWHERE s_i_id = 42 AND s_i_id IS NOT NULL;\n```\n\n**Key points:**\n- Formatting is canonicalized with consistent spacing and line breaks.\n- The `WHERE` clause conditions are sorted consistently (simple integer condition first).\n- Output column name (`qty`), type, ordering, and parameter positions are preserved."
-}

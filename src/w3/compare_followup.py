@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from statistics import median
 
+from agent_trace import task_latency
+
 
 def read_run(directory):
     tasks, seeds, shown, hits = {}, set(), {}, {}
@@ -17,7 +19,7 @@ def read_run(directory):
                 tasks[t] = dict(i=e["stream_index"], qid=e["reference"]["qid"], measured=e["measured"])
             elif k == "task_end":
                 tasks[t].update(status=e["status"], correct=bool((e["outcome"] or {}).get("correct")),
-                                latency=(e["last_reply_ns"]-e["arrival_ns"])/1e9 if e["last_reply_ns"] else None)
+                                latency=task_latency(e) if e["last_reply_ns"] else None)
             elif k == "tool_start" and e["tool"] == "cached_queries" and e["request_id"].endswith("-turn1"):
                 tasks[t]["first_lookup"] = True
             elif k == "gold_cache_seed":
@@ -42,7 +44,8 @@ def read_run(directory):
 def compare(reference, followup):
     base,a = read_run(reference)
     settings,b = read_run(followup)
-    if str(settings.get("comparison_job"))!=reference.name or base["assignment_policy"]!="semantic":
+    job = settings.get("comparison_job")
+    if base["assignment_policy"] != "semantic" or (job is not None and str(job) != reference.name):
         raise ValueError("Expected the semantic job recorded by this follow-up")
     for key in ("stream_sha256","databases","assignment_policy","rate","seed","assignment_seed","model"):
         if base[key]!=settings[key]:

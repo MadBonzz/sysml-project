@@ -1,3 +1,0 @@
-{
-  "proposal": "SELECT \n    sr.logregistry AS registration_id,\n    sr.arcref AS project_id,\n    sr.logaccumm AS accuracy_measurements,\n    sr.errvalmm AS error_values,\n    (sr.logaccumm / sr.errvalmm) AS calculated_ratio\nFROM \n    scanregistration AS sr;\n```\n\nThis PostgreSQL `SELECT` statement retrieves specific columns from the `scanregistration` table, aliasing them for clarity and performing a calculation on two of the columns. The result includes the registration ID, project ID, accuracy measurements, error values, and a calculated ratio of accuracy measurements to error values. The query is already well-formatted and does not require further canonicalization."
-}

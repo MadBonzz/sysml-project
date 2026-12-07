@@ -1,1 +1,0 @@
-salloc -A m4999_g -q interactive -C 'gpu&hbm40g' -N1 -n1 -c128 --gpus-per-node=4 -t 02:00:00 -J w3-sql90 srun -N1 -n1 -c128 --gpus-per-node=4 --cpu-bind=none bash /pscratch/sd/s/sj945/w3-router/fewshot-k3-fOiyZijm/timeout90-rp3236kt/run.sh experiment

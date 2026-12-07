@@ -1,3 +1,0 @@
-{
-  "proposal": "SELECT\n    panetype AS panel_type,\n    AVG(tempcoef) AS average_impact_value\nFROM\n    panel\nGROUP BY\n    panetype;\n```\n\nThis PostgreSQL query retrieves the average impact value (`tempcoef`) for each panel type (`panetype`) from the `panel` table. The results are grouped by `panetype`, and the column aliases `panel_type` and `average_impact_value` are used for clarity in the output. The query is already well-formatted and does not require any changes."
-}

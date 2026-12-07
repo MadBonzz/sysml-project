@@ -307,6 +307,12 @@ class Catalog:
         view = dict(status=status, sql=sql, columns=columns, row_count=row_count)
         return json.dumps(view, ensure_ascii=False, separators=(",", ":")) if self.preformat else view
 
+    def remember(self, key, entry):
+        self.ready[key] = entry
+        self.ready.move_to_end(key)
+        if len(self.ready) > self.capacity:
+            return self.ready.popitem(last=False)[1]["source"]
+
     def reserve(self, key, source, analytical, task=None, *, admit=True, gold_only=False, sql=None):
         with self.lock:
             if key in self.ready and (not gold_only or self.ready[key].get("gold")):
@@ -336,10 +342,7 @@ class Catalog:
         with self.lock:
             if key in self.running:
                 self.running[key]["superseded"] = True
-            self.ready[key] = entry
-            self.ready.move_to_end(key)
-            if len(self.ready) > self.capacity:
-                return self.ready.popitem(last=False)[1]["source"]
+            return self.remember(key, entry)
 
     def publish(self, key, entry, result, count):
         evicted = None
@@ -348,10 +351,7 @@ class Catalog:
             if result[3] is None and entry["admit"] and not entry.get("superseded", False):
                 if entry["analytical"]:
                     entry["view"] = self.view("CACHED", entry["sql"], result[0], count)
-                self.ready[key] = entry
-                if len(self.ready) > self.capacity:
-                    _, old = self.ready.popitem(last=False)
-                    evicted = old["source"]
+                evicted = self.remember(key, entry)
             entry["future"].set_result(result)
         return evicted
 

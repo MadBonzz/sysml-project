@@ -1,1 +1,0 @@
-salloc -A m4999_g -q interactive -C 'gpu&hbm40g' -N1 -n1 -c128 --gpus-per-node=4 -t 02:30:00 -J w3-k3 srun -N1 -n1 -c128 --gpus-per-node=4 --cpu-bind=none bash /pscratch/sd/s/sj945/w3-router/fewshot-k3-fOiyZijm/run.sh experiment

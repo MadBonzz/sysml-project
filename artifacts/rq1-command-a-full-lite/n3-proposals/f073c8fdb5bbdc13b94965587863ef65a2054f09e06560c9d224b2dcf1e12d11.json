@@ -1,3 +1,0 @@
-{
-  "proposal": "SELECT \n    zoneregistry AS site_code,\n    zonelabel AS site_designation,\n    CASE presstat \n        WHEN 'Excellent' THEN 5\n        WHEN 'Good' THEN 4\n        WHEN 'Fair' THEN 3\n        WHEN 'Poor' THEN 2\n        WHEN 'Critical' THEN 1\n    END AS quality_index\nFROM \n    sites\nORDER BY \n    quality_index DESC;"
-}

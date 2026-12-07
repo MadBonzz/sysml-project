@@ -1,3 +1,0 @@
-{
-  "proposal": "SELECT \n    zoneregistry AS site_code,\n    zonelabel AS site_designation,\n    CASE \n        WHEN presstat = 'Excellent' THEN 5\n        WHEN presstat = 'Good' THEN 4\n        WHEN presstat = 'Fair' THEN 3\n        WHEN presstat = 'Poor' THEN 2\n        WHEN presstat = 'Critical' THEN 1\n        ELSE 0\n    END AS quality_index\nFROM \n    sites\nORDER BY \n    quality_index DESC;\n```\n\nThis PostgreSQL query selects `zoneregistry` as `site_code`, `zonelabel` as `site_designation`, and assigns a `quality_index` based on the value of `presstat` using a `CASE` statement. The results are ordered by `quality_index` in descending order. The formatting is canonicalized, and the query is ready for execution."
-}

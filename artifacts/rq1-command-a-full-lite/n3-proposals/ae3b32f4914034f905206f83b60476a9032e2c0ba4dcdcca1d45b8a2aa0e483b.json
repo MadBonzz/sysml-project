@@ -1,3 +1,0 @@
-{
-  "proposal": "SELECT \n    s.zoneregistry AS site_code,\n    s.zonelabel AS site_name,\n    sm.uvmapqual AS scan_quality\nFROM \n    sites s\nINNER JOIN \n    scanmesh sm ON s.zoneregistry = sm.zoneref\nORDER BY \n    sm.uvmapqual;"
-}

@@ -1,3 +1,0 @@
-{
-  "proposal": "SELECT \n    rd.botdetreg AS robot_id, \n    mf.faultpredscore AS predicted_failure_risk, \n    mf.rulhours AS minimum_remaining_useful_life, \n    op.totopshrval AS TOH, \n    op.progcyclecount AS number_of_operations, \n    mf.issuelevelval AS maintenance_priority_level\nFROM \n    robot_details AS rd\nJOIN \n    maintenance_and_fault AS mf ON rd.botdetreg = mf.upkeeprobot\nJOIN \n    operation AS op ON rd.botdetreg = op.operbotdetref\nORDER BY \n    mf.faultpredscore DESC, mf.rulhours ASC;"
-}

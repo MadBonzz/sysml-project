@@ -1,3 +1,0 @@
-{
-  "proposal": "Here is the equivalent PostgreSQL `SELECT` statement with canonicalized formatting:\n\n```sql\nSELECT s_quantity AS qty \nFROM stock \nWHERE s_i_id = 42 AND s_i_id IS NOT NULL;\n```\n\n**Key points:**\n- Preserved output column name (`qty`) and type.\n- Maintained the original column ordering and parameter positions.\n- Sorted simple integer `WHERE` conjunctions consistently (though there's only one condition here).\n- Canonicalized formatting with consistent spacing and line breaks."
-}

@@ -1,49 +1,27 @@
 """Conservative PostgreSQL identities. Only the original SQL is executed."""
 
 import json
-import os
 import re
 from dataclasses import dataclass, field
 
-import httpx
 import sqlglot
-from pglast import parser, scan
+from pglast import parser
 
-from .common import digest, encoded
+from .common import digest
 
 # Closed grammar for a controlled schema with pg_catalog operators and scalar types.
 NODES = set(
     """SelectStmt ResTarget ColumnRef String A_Star A_Const Integer Float Boolean
 RangeVar Alias A_Expr BoolExpr NullTest BooleanTest ParamRef FuncCall SortBy JoinExpr
 RangeSubselect SubLink List TypeCast TypeName CommonTableExpr WithClause CaseExpr CaseWhen
-CoalesceExpr MinMaxExpr SQLValueFunction""".split()
-) - {"SQLValueFunction"}
-FUNCS = {
-    "count",
-    "min",
-    "max",
-    "sum",
-    "avg",
-    "abs",
-    "lower",
-    "upper",
-    "length",
-    "round",
-}
+CoalesceExpr MinMaxExpr""".split()
+)
+AGGREGATES = {"count", "min", "max", "sum", "avg"}
+FUNCS = AGGREGATES | {"abs", "lower", "upper", "length", "round"}
 OPS = {"=", "<>", "<", ">", "<=", ">=", "+", "-", "*", "/", "~~", "!~~", "||"}
-TYPES = {
-    "int2",
-    "int4",
-    "int8",
-    "numeric",
-    "text",
-    "varchar",
-    "bpchar",
-    "bool",
-    "date",
-    "timestamp",
-}
 INTS = {"int2", "int4", "int8"}
+TEMPORAL_TYPES = {"date", "timestamp"}
+TYPES = INTS | TEMPORAL_TYPES | {"numeric", "text", "varchar", "bpchar", "bool"}
 CONTEXT = {
     "role": "bench",
     "search_path": "pg_catalog,public",
@@ -118,67 +96,6 @@ class Analysis:
     proposal: str = ""
 
 
-def proof(ast, params, catalog):
-    # Reorder only a top-level WHERE conjunction of total built-in integer comparisons.
-    import copy
-
-    ast = copy.deepcopy(ast)
-    s = ast["SelectStmt"]
-    frm = s.get("fromClause", [])
-    if len(frm) == 1 and "RangeVar" in frm[0]:
-        cols = catalog.get(frm[0]["RangeVar"]["relname"], {})
-        b = s.get("whereClause", {}).get("BoolExpr", {})
-        if b.get("boolop") == "AND_EXPR" and all(
-            int_test(x, params, cols) for x in b["args"]
-        ):
-            b["args"].sort(key=encoded)
-    return ast
-
-
-def lexical(sql):
-    if not sql.isascii():
-        return sql
-    toks = []
-    for t in scan(sql):
-        value = sql[t.start : t.end + 1]
-        toks.append(value.upper() if t.kind.endswith("KEYWORD") else value)
-    return toks
-
-
-def propose(sql):
-    url = os.environ.get("SYSML_N3_URL")
-    model = os.environ.get("SYSML_N3_MODEL")
-    if not url or not model:
-        raise RuntimeError("N3 requires SYSML_N3_URL and SYSML_N3_MODEL")
-    headers = {}
-    if os.environ.get("SYSML_N3_KEY"):
-        headers["Authorization"] = "Bearer " + os.environ["SYSML_N3_KEY"]
-    r = httpx.post(
-        url.rstrip("/") + "/chat/completions",
-        headers=headers,
-        timeout=90,
-        json={
-            "model": model,
-            "temperature": 0,
-            "messages": [
-                {
-                    "role": "system",
-                    "content": "Return only one equivalent PostgreSQL SELECT. Canonicalize formatting and sort simple integer WHERE conjunctions consistently. Preserve output column names, types, ordering and parameter positions.",
-                },
-                {"role": "user", "content": sql},
-            ],
-        },
-    )
-    r.raise_for_status()
-    return (
-        r.json()["choices"][0]["message"]["content"]
-        .strip()
-        .removeprefix("```sql")
-        .removesuffix("```")
-        .strip()
-    )
-
-
 def analyze(sql, params, context, policy, catalog):
     a = Analysis()
     try:
@@ -220,7 +137,7 @@ def analyze(sql, params, context, policy, catalog):
                     or typ.get("arrayBounds")
                 ):
                     raise ValueError("unmodeled cast target")
-                if names[-1] in {"date", "timestamp"}:
+                if names[-1] in TEMPORAL_TYPES:
                     literal = (
                         v.get("arg", {})
                         .get("A_Const", {})
@@ -293,7 +210,7 @@ def analyze(sql, params, context, policy, catalog):
             else "aggregate"
             if any(
                 k == "FuncCall"
-                and strings(v["funcname"])[-1] in {"sum", "avg", "min", "max", "count"}
+                and strings(v["funcname"])[-1] in AGGREGATES
                 for k, v in ns
             )
             else "point"
@@ -304,38 +221,12 @@ def analyze(sql, params, context, policy, catalog):
         )
         if policy == "N0":
             identity = sql
-        elif policy == "N1":
-            identity = [lexical(sql), ast]
-        elif policy in ("N2", "N3"):
-            # PG signature guards against SQLGlot dialect/serialization collisions.
-            def canonical(text, parsed):
-                return [
-                    sqlglot.parse_one(text, read="postgres").sql(
-                        dialect="postgres", normalize=True, comments=False
-                    ),
-                    parsed,
-                ]
-
-            identity = canonical(sql, ast)
-            if policy == "N3":
-                try:
-                    candidate = propose(sql)
-                    alt = tree(candidate)
-                    if proof(ast, params, catalog) == proof(alt, params, catalog):
-                        identity = canonical(candidate, alt)
-                        a.proposal = "verified"
-                    else:
-                        a.proposal = "rejected"
-                except (
-                    ValueError,
-                    KeyError,
-                    IndexError,
-                    AttributeError,
-                    httpx.HTTPError,
-                    parser.ParseError,
-                    sqlglot.errors.SqlglotError,
-                ):
-                    a.proposal = "rejected"
+        elif policy == "N2":
+            # Keep the PostgreSQL tree to guard against SQLGlot serialization collisions.
+            canonical = sqlglot.parse_one(sql, read="postgres").sql(
+                dialect="postgres", normalize=True, comments=False
+            )
+            identity = [canonical, ast]
         else:
             raise ValueError("unknown normalizer")
         a.key = digest([policy, context, params, identity])

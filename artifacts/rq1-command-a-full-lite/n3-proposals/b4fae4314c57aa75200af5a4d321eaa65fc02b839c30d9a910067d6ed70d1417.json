@@ -1,3 +1,0 @@
-{
-  "proposal": "SELECT quote_depth_snapshot\nFROM marketdata;"
-}

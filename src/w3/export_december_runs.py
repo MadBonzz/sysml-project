@@ -8,6 +8,8 @@ from collections import Counter
 from pathlib import Path
 from statistics import mean, median, quantiles
 
+from agent_trace import records, task_latency
+
 
 def export_run(directory, output):
     paths = list(directory.glob("agents-*.jsonl"))
@@ -18,48 +20,43 @@ def export_run(directory, output):
     totals = Counter()
     catalog = set()
     settings = {}
-    markers = [f'"event":"{k}"'.encode() for k in
-               ("experiment", "arrival", "model_request", "model_reply", "tool_start", "sql_lookup", "task_end")]
-    with paths[0].open("rb") as stream:
-        for line in stream:
-            if not line.endswith(b"\n") or not any(m in line[:180] for m in markers):
-                continue
-            e = json.loads(line)
-            kind, tid = e["event"], e.get("task_id")
-            if kind == "experiment":
-                settings = e
-            elif kind == "arrival":
-                assert tid not in tasks
-                tasks[tid] = dict(qid=e["reference"]["qid"], status="unfinished", correct=None,
-                                  latency_s=None, replies=0, output_tokens=0, tool_calls=0)
-            elif kind == "model_request" and "thinking" not in totals:
-                opts = e["options"]
-                totals["thinking"] = opts.get("chat_template_kwargs", {}).get("enable_thinking")
-                totals["max_tokens"] = opts["max_tokens"]
-            elif kind == "model_reply" and e["http_status"] == 200:
-                reply = json.loads(e["body"])
-                u = reply["usage"]
-                tasks[tid]["replies"] += 1
-                tasks[tid]["output_tokens"] += u["completion_tokens"]
-                totals["prompt"] += u["prompt_tokens"]
-                totals["cached"] += u["prompt_tokens_details"]["cached_tokens"]
-                if e["turn"] == 1:
-                    totals["first_prompt"] += u["prompt_tokens"]
-                    totals["first_cached"] += u["prompt_tokens_details"]["cached_tokens"]
-            elif kind == "tool_start":
-                tasks[tid]["tool_calls"] += 1
-                if e["tool"] == "cached_queries":
-                    catalog.add(tid)
-            elif kind == "sql_lookup" and e["role"] == "agent_sql":
-                totals["db_lookups"] += 1
-                totals["db_hits"] += e["outcome"] == "hit"
-            elif kind == "task_end":
-                task = tasks[tid]
-                assert task["status"] == "unfinished"
-                task["status"] = e["status"]
-                task["correct"] = (e.get("outcome") or {}).get("correct")
-                if e["status"] == "answered":
-                    task["latency_s"] = (e["last_reply_ns"] - e["arrival_ns"]) / 1e9
+    kinds = ("experiment", "arrival", "model_request", "model_reply", "tool_start", "sql_lookup", "task_end")
+    for e in records(paths, kinds):
+        kind, tid = e["event"], e.get("task_id")
+        if kind == "experiment":
+            settings = e
+        elif kind == "arrival":
+            assert tid not in tasks
+            tasks[tid] = dict(qid=e["reference"]["qid"], status="unfinished", correct=None,
+                              latency_s=None, replies=0, output_tokens=0, tool_calls=0)
+        elif kind == "model_request" and "thinking" not in totals:
+            opts = e["options"]
+            totals["thinking"] = opts.get("chat_template_kwargs", {}).get("enable_thinking")
+            totals["max_tokens"] = opts["max_tokens"]
+        elif kind == "model_reply" and e["http_status"] == 200:
+            reply = json.loads(e["body"])
+            u = reply["usage"]
+            tasks[tid]["replies"] += 1
+            tasks[tid]["output_tokens"] += u["completion_tokens"]
+            totals["prompt"] += u["prompt_tokens"]
+            totals["cached"] += u["prompt_tokens_details"]["cached_tokens"]
+            if e["turn"] == 1:
+                totals["first_prompt"] += u["prompt_tokens"]
+                totals["first_cached"] += u["prompt_tokens_details"]["cached_tokens"]
+        elif kind == "tool_start":
+            tasks[tid]["tool_calls"] += 1
+            if e["tool"] == "cached_queries":
+                catalog.add(tid)
+        elif kind == "sql_lookup" and e["role"] == "agent_sql":
+            totals["db_lookups"] += 1
+            totals["db_hits"] += e["outcome"] == "hit"
+        elif kind == "task_end":
+            task = tasks[tid]
+            assert task["status"] == "unfinished"
+            task["status"] = e["status"]
+            task["correct"] = (e.get("outcome") or {}).get("correct")
+            if e["status"] == "answered":
+                task["latency_s"] = task_latency(e)
     rows = sorted(tasks.values(), key=lambda row: row["qid"])
     with gzip.open(output / (directory.name + ".csv.gz"), "wt", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=rows[0].keys())

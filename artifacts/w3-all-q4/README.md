@@ -20,4 +20,4 @@ salloc -A m4999_g -q interactive -C 'gpu&hbm40g' -N1 -n1 -c128 \
   srun -N1 -n1 -c128 --gpus-per-node=4 --cpu-bind=none bash ./one.sh qsub60
 ```
 
-The entry point regenerates teacher rankings, initializes the token layouts on the four live workers and checks their reasoning responses before opening the arrival stream. The allocation exits with the experiment. The [deployment script](../../src/w3/deploy_full_q4.py) records how the final lane was derived from the prior router-only runtime.
+The entry point regenerates teacher rankings, initializes the token layouts on the four live workers and checks their reasoning responses before opening the arrival stream. The allocation exits with the experiment. The [historical source export](../../src/w3/REPRODUCE.md#original-auxiliary-w3-scripts) includes `deploy_full_q4.py`, which records how the final lane was derived from the prior router-only runtime.

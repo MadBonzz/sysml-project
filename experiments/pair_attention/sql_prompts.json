@@ -1,0 +1,21 @@
+{
+  "system": "Write a single SQLite SELECT statement. Use only these tables: orders(id, customer_id, day, amount, status), customers(id, name, region), items(order_id, product, qty, price). Return SQL only.",
+  "examples": [
+    ["How many orders are there?", "SELECT COUNT(*) FROM orders;"],
+    ["Which regions have at least three customers?", "SELECT region FROM customers GROUP BY region HAVING COUNT(*) >= 3;"],
+    ["What is the total amount of paid orders?", "SELECT SUM(amount) FROM orders WHERE status = 'paid';"],
+    ["List the five highest order amounts.", "SELECT amount FROM orders ORDER BY amount DESC LIMIT 5;"],
+    ["How many units were sold per product?", "SELECT product, SUM(qty) FROM items GROUP BY product;"],
+    ["Which customers have no orders?", "SELECT name FROM customers WHERE id NOT IN (SELECT customer_id FROM orders WHERE customer_id IS NOT NULL);"],
+    ["Give the average order amount by day.", "SELECT day, AVG(amount) FROM orders GROUP BY day;"],
+    ["List distinct customers with a refunded order.", "SELECT DISTINCT customer_id FROM orders WHERE status = 'refunded';"],
+    ["How much order revenue came from each region?", "SELECT c.region, SUM(o.amount) FROM orders o JOIN customers c ON o.customer_id = c.id GROUP BY c.region;"],
+    ["How many orders contained the product named tea?", "SELECT COUNT(DISTINCT order_id) FROM items WHERE product = 'tea';"]
+  ],
+  "probes": [
+    ["How many orders are pending?", "SELECT COUNT(*) FROM orders WHERE status = 'pending';"],
+    ["Which two products have the largest total quantity?", "SELECT product FROM items GROUP BY product ORDER BY SUM(qty) DESC LIMIT 2;"],
+    ["What is the average order amount for customers in the east region?", "SELECT AVG(o.amount) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.region = 'east';"],
+    ["Which order days had more than ten paid orders?", "SELECT day FROM orders WHERE status = 'paid' GROUP BY day HAVING COUNT(*) > 10;"]
+  ]
+}

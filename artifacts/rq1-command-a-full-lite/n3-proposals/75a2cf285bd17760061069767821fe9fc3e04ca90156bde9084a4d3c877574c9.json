@@ -1,3 +1,0 @@
-{
-  "proposal": "SELECT\n    s.zoneregistry AS site_code,\n    s.zonelabel AS site_name,\n    sc.structstate AS structural_condition,\n    s.presstat AS status,\n    CASE \n        WHEN s.envhaz = 'High' THEN 'Degradation Risk Zone'\n        ELSE 'Not in Risk Zone'\n    END AS risk_category\nFROM \n    sites AS s\nINNER JOIN \n    scanconservation AS sc ON s.zoneregistry = sc.zoneref\nWHERE \n    s.envhaz = 'High';"
-}

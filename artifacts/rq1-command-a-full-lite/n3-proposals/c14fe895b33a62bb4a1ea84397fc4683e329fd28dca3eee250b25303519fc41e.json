@@ -1,3 +1,0 @@
-{
-  "proposal": "Here is the equivalent PostgreSQL `SELECT` statement with canonicalized formatting:\n\n```sql\nSELECT\n  logregistry AS registration_id,\n  arcref AS project_id,\n  logaccumm AS accuracy_measurements,\n  errscale AS error_metrics,\n  errvalmm AS error_value,\n  logaccumm / errvalmm AS calculated_ratio\nFROM scanregistration;\n```\n\nThis query maintains the original column names, types, ordering, and parameter positions while adhering to canonical formatting standards."
-}

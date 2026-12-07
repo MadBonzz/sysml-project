@@ -1,6 +1,5 @@
 import argparse
 import json
-import os
 import re
 import sys
 import platform
@@ -8,14 +7,12 @@ import hashlib
 from importlib.metadata import version
 from pathlib import Path
 
-from . import db
-from .common import ROOT, DSN, records, append, fresh, encoded, digest, fingerprint
-from .evaluate import calibrate, normalization, live_replay, summarize
-from .identity import CONTEXT, analyze
+from .common import ROOT, DSN, records, append, fresh, encoded
+from .evaluate import calibrate, live_replay, summarize
 from .matrix import sweep
 from .policies import Config
 from .simulation import simulate
-from .workloads import generate, bird_file, equivalence_pairs
+from .workloads import generate
 
 
 def dump(path, items):
@@ -59,8 +56,6 @@ def main():
         ("mix", ["cheap", "mixed", "expensive", "disagreement"], "mixed"),
     ]:
         g.add_argument("--" + name, choices=choices, default=default)
-    command("bird-import", "bird_result", "out")
-    command("pairs", "out")
     command("install-cdc")
     command("catalog", "out")
     p = command("clone-db", "target")
@@ -68,22 +63,11 @@ def main():
     p = command("calibrate", "trace", "out")
     p.add_argument("--profile-refresh", action="store_true")
     p.add_argument("--oracle")
-    p = command("bird-calibrate", "trace", "snapshot_map", "out")
-    p = command("normalize", "trace", "catalog", "out")
-    p.add_argument(
-        "--policy",
-        nargs="+",
-        choices=["N0", "N1", "N2", "N3"],
-        default=["N0", "N1", "N2"],
-    )
-    p.add_argument("--snapshot-env", action="append", default=[])
-    p.add_argument("--scope")
-    p.add_argument("--controlled", action="store_true")
     p = command("simulate", "trace", "out")
     p.add_argument("--config")
     p.add_argument("--warm", type=float, default=0.2)
     p = command("sweep", "trace", "out")
-    p.add_argument("--track", choices=["rq1", "rq2a", "rq2b", "rq3"], required=True)
+    p.add_argument("--track", choices=["rq2a", "rq2b", "rq3"], required=True)
     p.add_argument("--split", choices=["tune", "test"], required=True)
     p.add_argument("--seed", type=int, required=True)
     p.add_argument(
@@ -103,15 +87,14 @@ def main():
     p.add_argument("inputs", nargs="+")
     command("compare-live", "direct", "trial", "out")
     a = parser.parse_args()
+    if a.cmd in {"clone-db", "install-cdc", "catalog"}:
+        from . import db
+
     cfg = Config(**read_json(a.config)) if getattr(a, "config", None) else Config()
     if a.cmd == "generate":
         opts = {k: v for k, v in vars(a).items() if k not in {"cmd", "out"}}
         dump(a.out, generate(**opts))
         Path(a.out + ".scenario.json").write_bytes(encoded(opts))
-    elif a.cmd == "bird-import":
-        dump(a.out, bird_file(a.bird_result))
-    elif a.cmd == "pairs":
-        dump(a.out, equivalence_pairs())
     elif a.cmd == "clone-db":
         from psycopg import sql
         from psycopg.conninfo import make_conninfo
@@ -136,69 +119,6 @@ def main():
             fresh(a.out).write_bytes(encoded(db.catalog(c, False)))
     elif a.cmd == "calibrate":
         calibrate(records(a.trace), a.out, profile=a.profile_refresh, oracle=a.oracle)
-    elif a.cmd == "bird-calibrate":
-        # Explicit mapping to operator-preserved per-scope database snapshots.
-        # Each DSN is named by an environment variable so secrets stay out of traces.
-        mapping = read_json(a.snapshot_map)
-        out = fresh(a.out)
-        catalogs = {}
-        birth = None
-        from contextlib import ExitStack
-
-        with ExitStack() as stack:
-            connections = {}
-            for op in sorted(records(a.trace), key=lambda r: r.get("at") or 0):
-                if op["kind"] != "read" or op.get("successful") is False:
-                    continue
-                if op.get("at") is None:
-                    raise ValueError(
-                        "ADK result files lack arrival times; use the timestamped BIRD capture wrapper"
-                    )
-                scope = op["scope"]
-                if scope not in connections:
-                    c = stack.enter_context(db.connect(os.environ[mapping[scope]]))
-                    stack.enter_context(c.transaction())
-                    db.begin(c)
-                    connections[scope] = c
-                    catalogs[scope] = db.catalog(c, False)
-                c = connections[scope]
-                ctx = {
-                    **CONTEXT,
-                    "database": op["database"],
-                    "scope": scope,
-                    "role": c.execute("select current_user").fetchone()[0],
-                }
-                ana = analyze(op["sql"], op["params"], ctx, "N0", catalogs[scope])
-                value, cost = db.execute(c, op)
-                if birth is None:
-                    birth = op["at"]
-                append(
-                    out,
-                    {
-                        **op,
-                        "at": op["at"] - birth,
-                        "context": ctx,
-                        "raw_id": digest([op["sql"], op["params"], ctx]),
-                        "db_ms": cost,
-                        "size": len(encoded(value)),
-                        "digest": fingerprint(value, ana.ordered),
-                    },
-                )
-        Path(a.out + ".catalog.json").write_bytes(encoded({"by_scope": catalogs}))
-    elif a.cmd == "normalize":
-        dsns = [os.environ[n] for n in a.snapshot_env]
-        ops = [o for o in records(a.trace) if not a.scope or o.get("scope") == a.scope]
-        scopes = {
-            (o.get("database"), o.get("scope")) for o in ops if o.get("kind") == "read"
-        }
-        if len(scopes) > 1 and dsns:
-            parser.error("select one --scope before providing matching snapshot DSNs")
-        catalog = read_json(a.catalog)
-        if "by_scope" in catalog:
-            if not a.scope:
-                parser.error("select one --scope for a per-scope BIRD catalog")
-            catalog = catalog["by_scope"][a.scope]
-        dump(a.out, normalization(ops, catalog, a.policy, dsns, a.controlled))
     elif a.cmd in {"simulate", "sweep"}:
         ops = list(records(a.trace))
         catalog = read_json(a.trace + ".catalog.json")
@@ -237,14 +157,7 @@ def main():
                 )
             ],
         )
-    if a.cmd in {
-        "simulate",
-        "sweep",
-        "normalize",
-        "calibrate",
-        "live",
-        "bird-calibrate",
-    }:
+    if a.cmd in {"simulate", "sweep", "calibrate", "live"}:
         with open(a.trace, "rb") as stream:
             trace_hash = hashlib.file_digest(stream, "sha256").hexdigest()
         info = {
@@ -259,7 +172,6 @@ def main():
             },
             "benchbase_commit": "33c00473807ebd49304d114a6d769d2d2b2bbb34",
             "policy": vars(cfg),
-            "n3_model": os.environ.get("SYSML_N3_MODEL"),
         }
         Path(a.out + ".manifest.json").write_bytes(encoded(info))
 

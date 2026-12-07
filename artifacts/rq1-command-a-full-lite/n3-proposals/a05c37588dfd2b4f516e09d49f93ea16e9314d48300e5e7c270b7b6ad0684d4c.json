@@ -1,3 +1,0 @@
-{
-  "proposal": "Here’s the equivalent PostgreSQL `SELECT` statement with canonicalized formatting:\n\n```sql\nSELECT COUNT(*) \nFROM artifactsecurityaccess \nWHERE loanstatus = 'Not Available' \n  AND insvalueusd > (SELECT AVG(insvalueusd) FROM artifactsecurityaccess);\n```\n\n### Key Points:\n1. **Formatting**: The query is formatted with consistent indentation and line breaks.\n2. **Sorting**: Since there are no simple integer WHERE conjunctions, no sorting is needed.\n3. **Preservation**: Output column names, types, ordering, and parameter positions are preserved."
-}

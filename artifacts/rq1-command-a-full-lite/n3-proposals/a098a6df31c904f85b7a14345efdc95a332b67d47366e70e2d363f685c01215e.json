@@ -1,3 +1,0 @@
-{
-  "proposal": "Here is the canonicalized PostgreSQL `SELECT` statement:\n\n```sql\nSELECT\n    o.lunarstage AS current_moon_phase,\n    AVG(\n        CASE\n            WHEN s.interflvl = 'High' THEN 3\n            WHEN s.interflvl = 'Medium' THEN 2\n            WHEN s.interflvl = 'Low' THEN 1\n            ELSE 0\n        END\n    ) AS average_interference_level,\n    COUNT(s.signalregistry) AS count_of_problematic_events\nFROM observatories AS o\nJOIN telescopes AS t ON o.observstation = t.observstation\nJOIN signals AS s ON t.telescregistry = s.telescref\nGROUP BY o.observstation, o.lunarstage\nORDER BY average_interference_level;\n```\n\nThis query remains the same as the original, with consistent formatting and no changes needed."
-}

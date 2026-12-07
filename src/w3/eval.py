@@ -84,8 +84,12 @@ def environment(name, p, temp):
         raise ValueError(f"Unsupported auto_verify_mode: {p['auto_verify_mode']}")
     factor = p["repeat"]
     n = int(env.get("W3_N") or (3000 if factor else 1000))
-    stream = materialize(Path(env.get("W3_STREAM", expanded / f"w3_repeat{factor}.jsonl.gz"
-                         if factor else briefs / "streams/w3_mix_s0.jsonl")), temp)
+    default_stream = expanded / f"w3_repeat{factor}.jsonl.gz"
+    if not factor:
+        default_stream = briefs / "streams/w3_mix_s0.jsonl"
+        if not default_stream.is_file():
+            default_stream = published / "published/pilot-original.jsonl.gz"
+    stream = materialize(Path(env.get("W3_STREAM", default_stream)), temp)
     model_key = {"Qwen/Qwen3-14B": "W3_14B_MODEL_PATH",
                  "ibm-granite/granite-4.2-8b": "W3_GRANITE_MODEL_PATH"}.get(p["model"])
     model = env.get("W3_MODEL_PATH") or (env.get(model_key) if model_key else None)

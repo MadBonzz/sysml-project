@@ -7,8 +7,6 @@ from contextlib import ExitStack
 from pathlib import Path
 
 import httpx
-import psycopg
-from . import db
 from .common import (
     DSN,
     encoded,
@@ -17,15 +15,15 @@ from .common import (
     append,
     fresh,
     ms,
-    quantiles,
     records,
 )
 from .identity import analyze, CONTEXT
 from .policies import Cache, Config
-from .workloads import equivalence_pairs
 
 
 def calibrate(ops, out, dsn=DSN, profile=False, oracle=None):
+    from . import db
+
     previous = {}
     with db.connect(dsn) as c:
         cat = db.catalog(c)
@@ -33,8 +31,7 @@ def calibrate(ops, out, dsn=DSN, profile=False, oracle=None):
             raise ValueError("CDC catalog is empty")
         name, role = c.execute("select current_database(),current_user").fetchone()
 
-        def direct(op):
-            a = analyze(op["sql"], op.get("params", []), op["context"], "N0", cat)
+        def direct(op, analysis):
             with c.transaction():
                 db.begin(c)
                 v = db.watermark(c)
@@ -43,8 +40,11 @@ def calibrate(ops, out, dsn=DSN, profile=False, oracle=None):
                 "version": v,
                 "db_ms": cost,
                 "size": len(encoded(value)),
-                "digest": fingerprint(value, a.ordered),
+                "digest": fingerprint(value, analysis.ordered),
             }
+
+        def snapshot():
+            return {k: direct(op, analysis) for k, (op, analysis) in previous.items()}
 
         out = fresh(out)
         Path(str(out) + ".catalog.json").write_bytes(encoded(cat))
@@ -61,25 +61,16 @@ def calibrate(ops, out, dsn=DSN, profile=False, oracle=None):
                 }
                 rid = digest([op["sql"], op.get("params", []), ctx])
                 op = {**op, "context": ctx, "raw_id": rid}
-                observed = direct(op)
                 a = analyze(op["sql"], op.get("params", []), ctx, "N0", cat)
                 if a.key:
                     previous[rid] = (op, a)
-                append(out, {**op, **observed})
+                append(out, {**op, **direct(op, a)})
             elif op["kind"] == "write":
-                before = (
-                    {k: direct(q) for k, (q, _) in previous.items()}
-                    if oracle_file
-                    else {}
-                )
+                before = snapshot() if oracle_file else {}
                 start = time.perf_counter()
                 commit = db.write(c, op)
                 elapsed = ms(start)
-                post = (
-                    {k: direct(q) for k, (q, _) in previous.items()}
-                    if profile or oracle_file
-                    else {}
-                )
+                post = snapshot() if profile or oracle_file else {}
                 if before:
                     if any(
                         x["version"] != commit["version"] for x in post.values()
@@ -138,121 +129,6 @@ def calibrate(ops, out, dsn=DSN, profile=False, oracle=None):
                 append(out, {**op, **commit, "db_ms": elapsed, "post": post})
             else:
                 raise ValueError("CH calibration accepts reads/writes only")
-
-
-def normalization(ops, cat, policies, dsns=(), controlled=False):
-    # DSNs must be independent snapshots of the logical database and session scope.
-    ops = list(ops)
-    for policy in policies:
-        groups = defaultdict(dict)
-        raw_seen = set()
-        raw_hits = gained = eligible = 0
-        timings = []
-        reasons = Counter()
-        proposals = Counter()
-        primary = Counter()
-        for op in ops:
-            if op.get("kind") != "read" or op.get("successful") is False:
-                continue
-            ctx = op.get(
-                "context", {**CONTEXT, "database": op["database"], "scope": op["scope"]}
-            )
-            params = op.get("params", [])
-            start = time.perf_counter()
-            a = analyze(op["sql"], params, ctx, policy, cat)
-            timings.append(ms(start))
-            if not a.key:
-                reasons[a.reason] += 1
-                continue
-            eligible += 1
-            rid = digest([op["sql"], params, ctx])
-            if rid in raw_seen:
-                raw_hits += 1
-            elif a.key in groups:
-                gained += 1
-                if op.get("db_ms") is not None:
-                    primary["additional_avoided_db_ms"] += op["db_ms"]
-                    primary["additional_hits_with_cost"] += 1
-            raw_seen.add(rid)
-            groups[a.key][rid] = (op, a)
-            if a.proposal:
-                proposals[a.proposal] += 1
-        collisions = []
-        checked = 0
-        pair_results = []
-
-        def observe(c, op, a):
-            try:
-                with c.transaction():
-                    value, _ = db.execute(c, op)
-                    return ("result", fingerprint(value, a.ordered))
-            except psycopg.Error as exc:
-                return ("error", exc.sqlstate)
-
-        with ExitStack() as stack:
-            conns = [stack.enter_context(db.connect(dsn)) for dsn in dsns]
-            for c in conns:
-                stack.enter_context(c.transaction())
-                db.begin(c)
-            for k, g in groups.items():
-                if len(g) < 2:
-                    continue
-                for snap, c in enumerate(conns):
-                    values = set()
-                    for op, a in g.values():
-                        values.add(observe(c, op, a))
-                    checked += 1
-                    if len(values) > 1:
-                        collisions.append({"key": k, "snapshot": snap})
-            if controlled:
-                for pair in equivalence_pairs():
-                    sides = [pair["left"], pair["right"]]
-                    analyses = [
-                        analyze(v["sql"], v["params"], v["context"], policy, cat)
-                        for v in sides
-                    ]
-                    merged = bool(
-                        analyses[0].key and analyses[0].key == analyses[1].key
-                    )
-                    findings = []
-                    for c in conns:
-                        if sides[0]["context"] != sides[1]["context"]:
-                            continue
-                        values = [observe(c, v, a) for v, a in zip(sides, analyses)]
-                        findings.append(
-                            {
-                                "same_observation": values[0] == values[1],
-                                "status": [v[0] for v in values],
-                            }
-                        )
-                    pair_results.append(
-                        {
-                            "construct": pair["construct"],
-                            "merged": merged,
-                            "expected": pair["equivalent"],
-                            "false_equivalence": merged and not pair["equivalent"],
-                            "snapshots": findings,
-                        }
-                    )
-        yield {
-            "policy": policy,
-            "requests": len(timings),
-            "eligible": eligible,
-            "coverage": eligible / max(1, len(timings)),
-            "raw_distinct_eligible": len(raw_seen),
-            "keys": len(groups),
-            "additional_hits": gained,
-            "raw_hits": raw_hits,
-            "additional_hit_rate": gained / max(1, len(timings)),
-            "normal_ms": quantiles(timings),
-            "total_normal_ms": sum(timings),
-            "unsupported": dict(reasons),
-            "proposals": dict(proposals),
-            "cost_observations": primary,
-            "snapshot_group_checks": checked,
-            "collisions": collisions,
-            "controlled_pairs": pair_results,
-        }
 
 
 def live_replay(ops, base, out, clients):

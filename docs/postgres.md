@@ -1,27 +1,26 @@
 # PostgreSQL result-cache experiments
 
-The project implements the three research tracks in the attached plan. Python runs the broker and the replay harness. PostgreSQL is the authoritative store, and Redis holds serialized result values. The existing BIRD installation supplies agent traces for RQ1 only. The CH workload uses the upstream BenchBase PostgreSQL loader for TPC-C plus CH-benCHmark. No code runs a workload at import or installation time.
+Python runs the broker and the replay harness. PostgreSQL is the authoritative store, and Redis holds serialized result values. The CH workload uses the upstream BenchBase PostgreSQL loader for TPC-C plus CH-benCHmark. No code runs a workload at import or installation time.
 
 | Question | Input | Implemented comparisons |
 |---|---|---|
-| RQ1 | Controlled positive and negative SQL pairs on CH and separately reported BIRD agent SQL | N0 exact text, N1 lexical, N2 SQLGlot with PostgreSQL parse-tree guard, N3 model proposal with independent verification |
 | RQ2A | CH reads and committed writes | I0 full flush, I1 table, I2 columns, I3 old/new row predicates, I4 lazy revision counters, pre/post execution oracle |
 | RQ2B | Same calibrated CH trace and fixed I1 or I2 | R0 lazy or reconsider admission, R1 all, R2 frequency, R3 cost, R4 recency, R5 decay, R6 reuse before invalidation, R7 combined. Budgeted and unlimited refresh, five feature ablations |
 | RQ3 | CH with fixed normalization and invalidation | E0 FIFO, E1 LRU, E2 LFU, E3 decayed LFU, E4 cost, E5 frequency Ã— cost, E6 GDSF, E7 predicted reuse, E8 combined. Byte budgets are unlimited or 50%, 25%, 10%, 5%, 1% of one measured unlimited replay |
 
 ## Files
 
-- `sysml/identity.py` defines cache eligibility, dependency extraction, identities and the N3 proof gate.
+- `sysml/identity.py` defines cache eligibility, dependency extraction, and cache identities.
 - `sysml/policies.py` implements all policies and persistent-within-run metadata, shared across concurrent clients.
 - `sql/install-cdc.sql`, `sysml/db.py` and `sysml/live.py` implement transactional change capture, the broker and the Redis value store.
-- `sysml/workloads.py` and `scripts/bird_capture.py` handle workload construction and observed tool calls.
+- `sysml/workloads.py` generates controlled CH traces.
 - `sysml/evaluate.py`, `simulation.py`, `matrix.py` and `reporting.py` implement calibration, replay, validation and aggregation.
 - `configs/design.json` lists workload factors, seeds and time partitions. Policy JSONs are editable examples. The sweep command varies policies for one supplied trace. Generate a separate trace for each workload factor combination you choose.
 - `vendor/benchbase` is a local checkout of https://github.com/cmu-db/benchbase at `33c00473807ebd49304d114a6d769d2d2b2bbb34`. Its license and upstream source are included. The Python lockfile is `uv.lock`.
 
 ## Repository contents and external dependencies
 
-This repository tracks the project code, configuration, research plan, and collected experiment evidence under `artifacts/`, including raw request logs, broker decisions, BIRD agent traces, and analysis sources. BenchBase, the local Python environment, credentials, and generated report exports are excluded from Git.
+This repository tracks the project code, configuration, and collected experiment evidence under `artifacts/`, including raw request logs, broker decisions, and analysis sources. BenchBase, the local Python environment, credentials, and generated report exports are excluded from Git.
 
 Restore the external BenchBase source at the recorded revision before generating CH workloads or building the database loader:
 
@@ -33,9 +32,30 @@ uv sync
 
 The current experiments use BenchBase's TPC-C/CH loader and CH query templates Q1, Q6, and Q14. Its bundled `data/tpch-sf0.01`, `data/tpch-sf0.1`, and `data/twitter` directories are unused by these experiments and have been removed from the local checkout. Cloning upstream restores those optional datasets too.
 
-The evidence preserves the original paths and run settings. Windows launchers currently target `D:\Projects\sysml-project`; update those paths for another machine. BIRD-Interact and its separately obtained dataset/database installation are external dependencies. Some historical status files reflect intermediate stages; completed trial results and the final analysis evidence are the authoritative records.
+The evidence preserves the original paths and run settings. Windows launchers currently target `D:\Projects\sysml-project`; update those paths for another machine. Some historical status files reflect intermediate stages; completed trial results and the final analysis evidence are the authoritative records.
 
-The 5 November analysis source and reviewed RQ1 pair labels are in `artifacts/rq1-command-a-full-lite/analysis-20261105/`. The report generator additionally requires ReportLab and Windows Segoe UI fonts. Raw logs are deliberately retained for reanalysis; a fresh clone is larger than a code-only repository.
+The completed RQ2 and RQ3 campaign preserves its [trial results, request logs, and calibrated inputs](../artifacts/low-concurrency-20261104/) and its [replay audit totals](../artifacts/low-concurrency-20261104/rq2-rq3-audit.json).
+
+### Reproduce the published Windows batch
+
+The original batch orchestrator and two-stack probe are available in a pinned
+source export. From the current checkout, stage the source into a fresh folder.
+
+```powershell
+$historical = Join-Path $env:TEMP ("sysml-postgres-" + [Guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $historical | Out-Null
+$archive = Join-Path $historical "source.zip"
+git archive --format=zip --output=$archive 409c26db1637f319114c2dbc0b82d3adec98b8b5 sysml scripts sql configs pyproject.toml uv.lock .dockerignore benchbase.Dockerfile compose.yaml
+Expand-Archive -LiteralPath $archive -DestinationPath $historical
+Set-Location $historical
+```
+
+Restore BenchBase and run `uv sync` as above, then prepare a clean CH template
+with `scripts/prepare-ch.ps1`. Run
+`uv run python scripts/run_low_concurrency.py --all-clients` for the published
+client-count matrix. The staged directory receives the new run's results.
+The earlier pilots' scripts are at the same revision under
+`artifacts/rq2a-pilot-20261104/` and `artifacts/refresh-eviction-pilot-20261104/`.
 
 ## Future setup and execution
 
@@ -46,7 +66,7 @@ These are instructions for a later, explicitly authorized run. Run from `D:\Proj
 sysml --help
 ```
 
-Once per clean experiment environment, `.\scripts\prepare-ch.ps1` starts the project-specific Compose services, builds the BenchBase loader, loads a single warehouse, and installs CDC **after** the bulk load. The script refuses to initialize a populated template. It requires Docker Desktop, network access on first build, and sufficient disk space for database clones. The loader builds in a container, so a host JDK is unnecessary. PostgreSQL and Redis use loopback ports 55432 and 56379. BIRD uses different services and ports.
+Once per clean experiment environment, `.\scripts\prepare-ch.ps1` starts the project-specific Compose services, builds the BenchBase loader, loads a single warehouse, and installs CDC **after** the bulk load. The script refuses to initialize a populated template. It requires Docker Desktop, network access on first build, and sufficient disk space for database clones. The loader builds in a container, so a host JDK is unnecessary. PostgreSQL and Redis use loopback ports 55432 and 56379.
 
 ### Controlled CH operations and calibration
 
@@ -61,35 +81,9 @@ sysml calibrate artifacts/ch11.jsonl artifacts/cal11.jsonl --profile-refresh --o
 
 The generator fixes the arrival schedule, clients, bound parameters and requested write count at generation time. Its mix includes official BenchBase Q1, Q6 and Q14 from the pinned source and custom point, range, join, stock-update and order-line-update operations. These are labeled separately in every trace. This is a controlled CH-derived workload, not a score from the native full BenchBase transaction mix. The standard loader and native mixed workload remain available under `vendor/benchbase`. Transactions from an external native BenchBase client also go through the installed triggers, even if they bypass the broker.
 
-Use `--write 0` for initial normalization and eviction comparisons. Use `--write_column referenced` or `unreferenced` to isolate column selection on stock, `--pattern burst` to cluster reads after hot writes, and `--mix disagreement` for cheap popular lookups versus expensive long-tail aggregates. Use `--variation` to vary SQL formatting. Record actual baseline cost distributions: the installed data and date filters determine what counts as expensive. Keep `source=controlled-ch` separate from BIRD.
+Use `--write 0` for read-only eviction comparisons. Use `--write_column referenced` or `unreferenced` to isolate column selection on stock, `--pattern burst` to cluster reads after hot writes, and `--mix disagreement` for cheap popular lookups versus expensive long-tail aggregates. Use `--variation` to vary SQL formatting. Record actual baseline cost distributions: the installed data and date filters determine what counts as expensive.
 
 Calibration executes original statements serially against one CH clone. It saves raw SQL identity, result type metadata in the digest, PostgreSQL client-observed execution time, serialized bytes, version, and committed changes. The oracle compares the entire pool of previously observed eligible raw reads immediately before and after each write. For I4, the report materializes the selected set by checking stored revisions. `--profile-refresh` additionally measures post-write values and costs needed to model eager refreshes. Both options can be expensive. Use a manageable correctness trace. Exclude this measurement work from policy DB-cost comparisons.
-
-### RQ1 normalization and BIRD collection
-
-```powershell
-sysml pairs artifacts/equivalence-pairs.jsonl
-sysml normalize artifacts/cal11.jsonl artifacts/cal11.jsonl.catalog.json artifacts/normal-ch.jsonl --controlled
-sysml bird-import 'PATH-TO-A-REAL-BIRD-ADK-RESULT.json' artifacts/bird-observed.jsonl
-```
-
-The importer takes `results[].tool_trajectory`, preserves the SQL from `execute_sql` and `submit_sql`, and marks submissions separately. It never uses `sol_sql`. A task copy is a separate database state; each submission also starts a conservative new state scope. A standard ADK result lacks SQL arrival times and direct PostgreSQL costs. Use it for key counts, or collect timestamped traces for timing studies.
-
-To collect future traces, use the existing BIRD Python environment and the existing agent and simulator. Start its database-environment service with the wrapper entry point below **in place of** its normal uvicorn database-environment command. Do not start two processes on port 6002. The other two BIRD services and PostgreSQL must be configured as in the original BIRD setup.
-
-```powershell
-$env:SYSML_BIRD_TRACE='D:\Projects\sysml-project\artifacts\bird-live.jsonl'
-New-Item -ItemType Directory -Force 'D:\Projects\sysml-project\artifacts' | Out-Null
-$env:PYTHONPATH='D:\Projects\sysml-project\scripts;D:\Projects\BIRD-Interact\BIRD-Interact-ADK'
-Set-Location 'D:\Projects\BIRD-Interact\BIRD-Interact-ADK'
-.\.venv\Scripts\python.exe -m uvicorn bird_capture:app --host 127.0.0.1 --port 6002
-```
-
-The wrapper observes HTTP tool calls and delegates them to the original service. It records successful reads, SQL submissions, schema calls, timestamps, response digests and endpoint latency. Endpoint latency and formatted BIRD response bytes are distinct from PostgreSQL execution cost and full SQL result size. Session resets and submissions separate state scopes. It does not provision snapshots automatically. Preserve the appropriate task database state if you want to validate post-submission reads. For first-phase reads known to use the unchanged base state, a matching read-only clone can be reused.
-
-For static key analysis, export a catalog using `sysml catalog artifacts/alien-catalog.json` with `SYSML_DSN` pointing to the matching BIRD database. Run `normalize` with that catalog and `--scope <captured-scope>`. For timing, create a JSON dictionary mapping each captured scope to an **environment variable name** containing the corresponding snapshot DSN. Run `sysml bird-calibrate artifacts/bird-live.jsonl snapshot-map.json artifacts/bird-cal.jsonl`; this uses read-only transactions and emits a per-scope catalog for replay. The mapping is required because the ADK typically cleans up task copies. For multi-snapshot collision checks, pass `--snapshot-env SNAP_A --snapshot-env SNAP_B` to `normalize` with matching immutable snapshots. Evaluate controlled pairs on CH separately from agent traces.
-
-N3 uses an explicitly configured OpenAI-compatible reasoning endpoint. Set `SYSML_N3_URL` to its base URL (including `/v1` if applicable), `SYSML_N3_MODEL` to its model identifier, and optionally `SYSML_N3_KEY`. Enable with `--policy N0 N1 N2 N3`. No endpoint or model is selected by default. N3 sends SQL text to the selected endpoint. A proposal can only merge keys if both PostgreSQL trees are identical after a narrow proof rule for reordering total built-in integer comparisons in a top-level AND. The proof preserves projections, names, casts, parameter positions and ordering. Unverified proposals fall back to N2. Finite snapshot matches never authorize a rewrite.
 
 ### RQ2 and RQ3 offline comparisons
 
@@ -130,4 +124,4 @@ Results preserve PostgreSQL field names, type OIDs, type modifiers, NULLs and ra
 
 ## Verification boundary
 
-On November 4, 2026, a bounded smoke test loaded a disposable CH warehouse, passed the four unit contracts, imported 101 SQL calls from the two bundled BIRD example files, and executed Q1, Q6 and Q14. All five invalidation policies detected the observed changed result. The offline harness exercised all refresh and eviction policies. The live broker served audited Redis hits, retained an unaffected row, refreshed invalidated results and returned the updated value to four concurrent readers after an external write. A separately synchronized two-write test confirmed that an older in-flight refresh was discarded. N3's HTTP interface and proof gate were checked with a stub. A live LLM, a new BIRD agent session and sustained load remain untested. The temporary smoke database and services were removed.
+On November 4, 2026, a bounded smoke test loaded a disposable CH warehouse, passed the four unit contracts, and executed Q1, Q6 and Q14. All five invalidation policies detected the observed changed result. The offline harness exercised all refresh and eviction policies. The live broker served audited Redis hits, retained an unaffected row, refreshed invalidated results and returned the updated value to four concurrent readers after an external write. A separately synchronized two-write test confirmed that an older in-flight refresh was discarded. The temporary smoke database and services were removed.

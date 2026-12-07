@@ -1,6 +1,7 @@
 """CPU question router. One instance owns the load and history for four agent replicas."""
 import argparse
-from collections import OrderedDict, deque
+from collections import deque
+from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from itertools import permutations
@@ -13,7 +14,7 @@ import time
 import uuid
 
 import numpy as np
-from encoder import BatchEncoder, MiniLM
+from encoder import BatchEncoder, MiniLM, Q4
 from w3trace import Trace
 
 
@@ -76,20 +77,20 @@ def seed_profiles(samples, history_size, seed):
 
 
 class Router:
-    def __init__(self, encode, seed=0, history_size=64, warmup_questions=32, trace=None):
+    def __init__(self, encode, seed=0, history_size=64, warmup_questions=32, trace=None, catalog_encoder=None):
         if history_size < 1:
             raise ValueError("history_size must be at least one")
         if warmup_questions < 8:
             raise ValueError("warmup_questions must be at least eight")
         self.encode = encode
+        self.catalog_encoder = catalog_encoder
         self.rng = random.Random(seed)
         self.seed = seed
         self.history = [deque(maxlen=history_size) for _ in range(4)]
         self.profile_sums = None
         self.history_size = history_size
         self.warmup_questions = warmup_questions
-        self.samples = OrderedDict()
-        self.sample_ids = OrderedDict()
+        self.samples = {}
         self.profile_ids = [deque(maxlen=history_size) for _ in range(4)]
         self.trace = trace
         self.initialization = None
@@ -118,16 +119,14 @@ class Router:
         key = " ".join(question.casefold().split())
         if key in self.samples:
             return
-        self.samples[key] = (vector, worker)
-        self.sample_ids[key] = route
+        self.samples[key] = (route, vector, worker)
         if len(self.samples) > 2 * self.warmup_questions:
-            self.samples.popitem(last=False)
-            self.sample_ids.popitem(last=False)
+            del self.samples[next(iter(self.samples))]
         if len(self.samples) >= self.warmup_questions:
-            fitted = seed_profiles(list(self.samples.values()), self.history_size, self.seed)
+            fitted = seed_profiles([(v, w) for _, v, w in self.samples.values()], self.history_size, self.seed)
             if fitted:
                 profiles, self.initialization = fitted
-                ids = list(self.sample_ids.values())
+                ids = [r for r, _, _ in self.samples.values()]
                 for group, selected in zip(self.profile_ids, self.initialization.pop("seed_indices")):
                     group.extend(ids[i] for i in selected)
                 clusters = self.initialization.pop("cluster_workers")
@@ -139,9 +138,15 @@ class Router:
                     history.extend(profile)
                 self.profile_sums = np.stack([np.sum(h, axis=0, dtype=np.float64) for h in self.history])
                 self.samples.clear()
-                self.sample_ids.clear()
 
     def assign(self, task_id, question, include_embedding=False):
+        if include_embedding and self.catalog_encoder is not None:
+            # Complete both embeddings before reserving capacity.
+            vector = self.catalog_encoder.encode_task(task_id, question)
+            return dict(self.route(task_id, question, False), question_embedding=vector.tolist())
+        return self.route(task_id, question, include_embedding)
+
+    def route(self, task_id, question, include_embedding):
         if not isinstance(task_id, str) or not task_id.strip():
             raise ValueError("task_id must be a nonempty string")
         if not isinstance(question, str) or not question.strip():
@@ -293,7 +298,20 @@ def make_server(router, port, *, encoder=None):
     return ThreadingHTTPServer(("127.0.0.1", port), Handler)
 
 
-if __name__ == "__main__":
+def serve(router, port, *, encoder=None):
+    def stop(*_):
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, stop)
+    try:
+        with make_server(router, port, encoder=encoder) as server:
+            server.daemon_threads = False
+            server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model-dir", type=Path, required=True)
     parser.add_argument("--seed", type=int, default=0)
@@ -303,31 +321,48 @@ if __name__ == "__main__":
     parser.add_argument("--trace-dir", type=Path)
     parser.add_argument("--embedding-batch", type=int, default=16)
     parser.add_argument("--embedding-only", action="store_true", help="Serve only question embeddings, without a router")
+    parser.add_argument("--q4-dir", type=Path)
     args = parser.parse_args()
     directory = args.trace_dir or Path(os.environ.get("SCRATCH", ".")) / "w3-router/traces" / uuid.uuid4().hex
     component = "encoder" if args.embedding_only else "router"
-    trace = Trace(directory, component)
-    model = MiniLM(args.model_dir)
     revision = args.model_dir / "REVISION"
-    settings = dict(model_dir=str(args.model_dir), model_revision=revision.read_text().strip() if revision.exists() else None,
-                    encoder_input="raw question", max_tokens=256, max_batch=args.embedding_batch)
-    if args.embedding_only:
-        trace.emit("encoder_config", **settings)
-    else:
-        trace.emit("router_config", seed=args.seed, history_size=args.history_size, warmup=args.warmup_questions,
-                   capacity_fraction=.30, **settings)
-    encoder = BatchEncoder(model, trace, args.embedding_batch)
-    router = None if args.embedding_only else Router(encoder, args.seed, args.history_size, args.warmup_questions, trace)
-    try:
-        with make_server(router, args.port, encoder=encoder) as server:
-            server.daemon_threads = False
-            def stop(signum, frame):
-                raise KeyboardInterrupt
-            signal.signal(signal.SIGTERM, stop)
-            print(f"CPU {component} listening on http://127.0.0.1:{server.server_port}; trace {trace.path}", flush=True)
-            server.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        encoder.close()
-        trace.close()
+    with ExitStack() as resources:
+        def trace_for(name):
+            trace = Trace(directory, name)
+            resources.callback(trace.close)
+            return trace
+
+        def batch(model, trace):
+            encoder = BatchEncoder(model, trace, args.embedding_batch)
+            resources.callback(encoder.close)
+            return encoder
+
+        trace = trace_for(component)
+        settings = dict(max_tokens=256, max_batch=args.embedding_batch)
+        catalog = None
+        if args.q4_dir:
+            separate = os.environ.get("W3_ENCODER_SCOPE", "routing") == "routing"
+            if separate:
+                catalog = batch(MiniLM(args.model_dir), trace_for("catalog-encoder"))
+            model = Q4(args.q4_dir)
+            settings.update(model_dir=str(args.q4_dir), model_revision="36a6d64",
+                            model="Qwen3-Embedding-0.6B", precision="model_q4.onnx", encoder_input=Q4.prompt,
+                            catalog_encoder="MiniLM" if separate else "Qwen-Q4",
+                            catalog_revision=revision.read_text().strip() if separate else "36a6d64")
+        else:
+            model = MiniLM(args.model_dir)
+            settings.update(model_dir=str(args.model_dir), encoder_input="raw question",
+                            model_revision=revision.read_text().strip() if revision.exists() else None)
+        encoder = batch(model, trace)
+        router = None
+        if args.embedding_only:
+            trace.emit("encoder_config", **settings)
+        else:
+            trace.emit("router_config", seed=args.seed, history_size=args.history_size, warmup=args.warmup_questions,
+                       capacity_fraction=.30, **settings)
+            router = Router(encoder, args.seed, args.history_size, args.warmup_questions, trace, catalog)
+        serve(router, args.port, encoder=encoder)
+
+
+if __name__ == "__main__":
+    main()

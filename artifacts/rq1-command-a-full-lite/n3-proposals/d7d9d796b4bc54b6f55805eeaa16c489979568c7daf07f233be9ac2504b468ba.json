@@ -1,3 +1,0 @@
-{
-  "proposal": "SELECT \n    recordregistry AS flow_id, \n    bwidthpct AS bandwidth_saturation_index, \n    successpct AS data_transfer_efficiency\nFROM \n    dataflow\nWHERE \n    bwidthpct > 50\nORDER BY \n    bandwidth_saturation_index DESC;"
-}

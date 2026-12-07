@@ -1,3 +1,0 @@
-{
-  "proposal": "Here’s the canonicalized PostgreSQL `SELECT` statement:\n\n```sql\nSELECT s_quantity AS qty \nFROM stock \nWHERE s_i_id = 42 \nORDER BY qty DESC;\n```\n\n**Key changes:**\n- Replaced `ORDER BY 1` with `ORDER BY qty` to explicitly reference the alias.\n- Preserved column name (`qty`), type, ordering, and parameter position."
-}

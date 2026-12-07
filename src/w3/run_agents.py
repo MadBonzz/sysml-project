@@ -3,7 +3,7 @@
 import argparse
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import AsyncExitStack, asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager, nullcontext
 import hashlib
 from itertools import count
 import json
@@ -23,14 +23,6 @@ import numpy as np
 from sql_context import DEFAULT_CATALOG_CHARS, DEFAULT_CATALOG_K, HINT, TURN, VramSnapshot, install, terms
 from prepare_gold import database_stamp
 from w3trace import Trace
-
-
-class NoLimit:
-    async def __aenter__(self):
-        return self
-
-    async def __aexit__(self, *exc):
-        return False
 
 
 class _StaticResponse:
@@ -523,7 +515,7 @@ async def run(args, trace, result_trace):
                     verify_mode=auto_verify_mode,
                 )
                 config = SimpleNamespace(**settings, url=args.urls[worker].rstrip("/"))
-                await agent.run_task(api, config, agent_record, NoLimit(), turns, outcomes)
+                await agent.run_task(api, config, agent_record, nullcontext(), turns, outcomes)
                 status = outcomes[0]["status"]
             except asyncio.CancelledError:
                 status = "cancelled"

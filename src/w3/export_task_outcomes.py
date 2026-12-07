@@ -5,31 +5,26 @@ import gzip
 import json
 from pathlib import Path
 
+from agent_trace import records, task_latency
+
 
 def export(directory, destination, metrics):
     shards = sorted(directory.glob("agents-*.jsonl"))
     if not shards:
         return
     tasks = {}
-    for shard in shards:
-        with shard.open("rb") as records:
-            for line in records:
-                if not line.endswith(b"\n"):
-                    continue
-                if not any(marker in line[:200] for marker in (b'"event":"arrival"', b'"event":"task_end"')):
-                    continue
-                e = json.loads(line)
-                tid = e["task_id"]
-                if e["event"] == "arrival":
-                    if tid in tasks:
-                        raise ValueError(f"Duplicate arrival in {directory}: {tid}")
-                    tasks[tid] = dict(task_id=tid, qid=e["reference"]["qid"], status="unfinished")
-                else:
-                    row = tasks[tid]
-                    if "turns" in row:
-                        raise ValueError(f"Duplicate outcome in {directory}: {tid}")
-                    row.update({k: e.get(k) for k in
-                                ("status", "worker", "turns", "outcome", "arrival_ns", "last_reply_ns", "done_ns")})
+    for e in records(shards, ("arrival", "task_end")):
+        tid = e["task_id"]
+        if e["event"] == "arrival":
+            if tid in tasks:
+                raise ValueError(f"Duplicate arrival in {directory}: {tid}")
+            tasks[tid] = dict(task_id=tid, qid=e["reference"]["qid"], status="unfinished")
+        else:
+            row = tasks[tid]
+            if "turns" in row:
+                raise ValueError(f"Duplicate outcome in {directory}: {tid}")
+            row.update({k: e.get(k) for k in
+                        ("status", "worker", "turns", "outcome", "arrival_ns", "last_reply_ns", "done_ns")})
     if not tasks:
         return
     with gzip.open(destination / f"{directory.name}.jsonl.gz", "wt", encoding="utf-8") as out:
@@ -47,7 +42,7 @@ def export(directory, destination, metrics):
             answered = row["status"] == "answered"
             public = dict(qid=row["qid"], status=row["status"], worker=row.get("worker"),
                           correct_final_sql=int(answered and bool(outcome.get("correct"))),
-                          latency_s=(row["last_reply_ns"]-row["arrival_ns"])/1e9 if answered else None,
+                          latency_s=task_latency(row) if answered else None,
                           turns=len(turns) if "turns" in row else None,
                           db_wall_s=outcome.get("db_wall_s"), db_queue_s=outcome.get("db_queue_s"),
                           final_sql=outcome.get("pred_sql") if answered else None)
