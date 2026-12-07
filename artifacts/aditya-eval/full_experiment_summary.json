@@ -287,5 +287,147 @@
         "no_such_table": 1
       }
     }
+  },
+  {
+    "label": "Arm 3-clean: relevant+sysprefix (no tool)",
+    "dir": "62794876-live-relevant-sysprefix-notool",
+    "total": 1000,
+    "answered": 981,
+    "correct": 120,
+    "acc_of_answered_pct": 12.23,
+    "ctx_err": 0,
+    "status_breakdown": {
+      "answered": 981,
+      "no_sql": 9,
+      "exception": 10
+    },
+    "med_s": 52.8,
+    "mean_s": 137.74,
+    "p90_s": 419.77,
+    "p95_s": 597.7,
+    "p99_s": 726.21,
+    "t1_kv_pct": 6.29,
+    "all_kv_pct": 45.49,
+    "t1_prompt_avg": 6162.3,
+    "mean_turns": 6.76,
+    "tool_calls": {
+      "list_tables": 100,
+      "describe_table": 3384,
+      "execute_sql": 1735,
+      "sample_rows": 6
+    },
+    "db_outcomes": {
+      "miss": 1059,
+      "hit": 293,
+      "bypass": 343,
+      "coalesced": 40
+    },
+    "db_hit_pct": 16.89,
+    "dispatch": {
+      "n": 1000,
+      "nonempty": 978,
+      "shown": 9093,
+      "low_filtered": 0,
+      "warnings": 0
+    }
+  },
+  {
+    "label": "Arm 4-clean: relevant+dispatch+guard (no tool)",
+    "dir": "62794875-live-relevant-dispatch-guard-notool",
+    "total": 1000,
+    "answered": 980,
+    "correct": 138,
+    "acc_of_answered_pct": 14.08,
+    "ctx_err": 9,
+    "status_breakdown": {
+      "answered": 980,
+      "no_sql": 9,
+      "llm_error:context": 9,
+      "exception": 2
+    },
+    "med_s": 10.21,
+    "mean_s": 40.07,
+    "p90_s": 111.02,
+    "p95_s": 207.53,
+    "p99_s": 447.14,
+    "t1_kv_pct": 72.08,
+    "all_kv_pct": 93.41,
+    "t1_prompt_avg": 5596.1,
+    "mean_turns": 8.12,
+    "tool_calls": {
+      "execute_sql": 1735,
+      "list_tables": 228,
+      "describe_table": 4553,
+      "sample_rows": 21
+    },
+    "db_outcomes": {
+      "miss": 906,
+      "bypass": 286,
+      "hit": 493,
+      "coalesced": 50
+    },
+    "db_hit_pct": 28.41,
+    "dispatch": {
+      "n": 1000,
+      "nonempty": 752,
+      "shown": 4231,
+      "low_filtered": 23588,
+      "warnings": 3758
+    }
+  },
+  {
+    "label": "Part 1C: qwen8-explain-repair",
+    "dir": "62795708-qwen8-explain-repair-truncated-canonical-substitute",
+    "total": 1000,
+    "answered": 1000,
+    "correct": 357,
+    "acc_of_answered_pct": 35.7,
+    "ctx_err": 0,
+    "paired_vs_62683660": {
+      "base": 346,
+      "gains": 52,
+      "losses": 41,
+      "net": 11
+    },
+    "status_breakdown": {
+      "answered": 1000
+    },
+    "med_s": 50.77,
+    "mean_s": 66.64,
+    "p90_s": 134.05,
+    "p95_s": 171.83,
+    "p99_s": 247.09,
+    "t1_kv_pct": 82.66,
+    "all_kv_pct": 86.32,
+    "mean_turns": 1.16,
+    "tool_calls": {
+      "describe_table": 56,
+      "cached_queries": 47,
+      "execute_sql": 58
+    },
+    "av": {
+      "total": 1000,
+      "ok": 773,
+      "fix": 227,
+      "to": 0,
+      "repaired_correct": 13,
+      "mean_rt_ms": 7.89,
+      "med_rt_ms": 5.76,
+      "mean_schema_tables": 5.15,
+      "errs": {
+        "no_such_column": 179,
+        "operational": 24,
+        "syntax": 17,
+        "no_such_table": 7
+      },
+      "after": {
+        "no_such_column": 79,
+        "wrong_rows": 102,
+        "timeout": 7,
+        "operational": 17,
+        "syntax": 6,
+        "no_such_table": 3
+      }
+    }
   }
 ]
