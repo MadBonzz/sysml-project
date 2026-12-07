@@ -1,0 +1,291 @@
+[
+  {
+    "label": "Arm 1: recent+tool",
+    "dir": "62780909-live-recent-tool",
+    "total": 1000,
+    "answered": 962,
+    "correct": 111,
+    "acc_of_answered_pct": 11.54,
+    "ctx_err": 25,
+    "status_breakdown": {
+      "answered": 962,
+      "no_sql": 8,
+      "llm_error:context": 25,
+      "exception": 5
+    },
+    "med_s": 22.89,
+    "mean_s": 69.4,
+    "p90_s": 198.46,
+    "p95_s": 267.26,
+    "p99_s": 495.42,
+    "t1_kv_pct": 96.89,
+    "all_kv_pct": 89.96,
+    "t1_prompt_avg": 4294.2,
+    "mean_turns": 8.49,
+    "tool_calls": {
+      "cached_queries": 1490,
+      "describe_table": 3993,
+      "execute_sql": 1237,
+      "list_tables": 274,
+      "sample_rows": 16
+    },
+    "cat_wait_mean_s": 4.66,
+    "db_outcomes": {
+      "miss": 745,
+      "bypass": 302,
+      "hit": 136,
+      "coalesced": 54
+    },
+    "db_hit_pct": 10.99,
+    "dispatch": {
+      "n": 0,
+      "nonempty": 0,
+      "shown": 0,
+      "low_filtered": 0,
+      "warnings": 0
+    },
+    "av": {
+      "total": 0,
+      "ok": 0,
+      "fix": 0,
+      "to": 0,
+      "repaired_correct": 0,
+      "mean_rt_s": 0,
+      "med_rt_s": 0,
+      "errs": {},
+      "after": {}
+    }
+  },
+  {
+    "label": "Arm 2: relevant+tool",
+    "dir": "62780912-live-relevant-tool",
+    "total": 1000,
+    "answered": 973,
+    "correct": 134,
+    "acc_of_answered_pct": 13.77,
+    "ctx_err": 12,
+    "status_breakdown": {
+      "answered": 973,
+      "no_sql": 13,
+      "exception": 2,
+      "llm_error:context": 12
+    },
+    "med_s": 8.46,
+    "mean_s": 21.71,
+    "p90_s": 38.15,
+    "p95_s": 73.08,
+    "p99_s": 311.98,
+    "t1_kv_pct": 97.02,
+    "all_kv_pct": 92.65,
+    "t1_prompt_avg": 4292.4,
+    "mean_turns": 8.15,
+    "tool_calls": {
+      "cached_queries": 1228,
+      "describe_table": 3939,
+      "execute_sql": 1142,
+      "list_tables": 276,
+      "sample_rows": 8
+    },
+    "cat_wait_mean_s": 0.02,
+    "db_outcomes": {
+      "miss": 625,
+      "hit": 186,
+      "bypass": 308,
+      "coalesced": 23
+    },
+    "db_hit_pct": 16.29,
+    "dispatch": {
+      "n": 0,
+      "nonempty": 0,
+      "shown": 0,
+      "low_filtered": 0,
+      "warnings": 0
+    },
+    "av": {
+      "total": 0,
+      "ok": 0,
+      "fix": 0,
+      "to": 0,
+      "repaired_correct": 0,
+      "mean_rt_s": 0,
+      "med_rt_s": 0,
+      "errs": {},
+      "after": {}
+    }
+  },
+  {
+    "label": "Arm 3: relevant+sysprefix",
+    "dir": "62780913-live-relevant-sysprefix",
+    "total": 1000,
+    "answered": 820,
+    "correct": 98,
+    "acc_of_answered_pct": 11.95,
+    "ctx_err": 167,
+    "status_breakdown": {
+      "answered": 820,
+      "no_sql": 12,
+      "llm_error:context": 167,
+      "exception": 1
+    },
+    "med_s": 9.59,
+    "mean_s": 20.57,
+    "p90_s": 35.29,
+    "p95_s": 60.68,
+    "p99_s": 224.46,
+    "t1_kv_pct": 8.95,
+    "all_kv_pct": 82.58,
+    "t1_prompt_avg": 6171.5,
+    "mean_turns": 6.83,
+    "tool_calls": {
+      "list_tables": 17,
+      "describe_table": 1936,
+      "cached_queries": 2731,
+      "execute_sql": 577
+    },
+    "cat_wait_mean_s": 0.0,
+    "db_outcomes": {
+      "miss": 392,
+      "hit": 38,
+      "bypass": 147
+    },
+    "db_hit_pct": 6.59,
+    "dispatch": {
+      "n": 1000,
+      "nonempty": 973,
+      "shown": 8288,
+      "low_filtered": 0,
+      "warnings": 0
+    },
+    "av": {
+      "total": 0,
+      "ok": 0,
+      "fix": 0,
+      "to": 0,
+      "repaired_correct": 0,
+      "mean_rt_s": 0,
+      "med_rt_s": 0,
+      "errs": {},
+      "after": {}
+    }
+  },
+  {
+    "label": "Arm 4: relevant+dispatch+guard",
+    "dir": "62780914-live-relevant-dispatch-guard",
+    "total": 1000,
+    "answered": 860,
+    "correct": 127,
+    "acc_of_answered_pct": 14.77,
+    "ctx_err": 127,
+    "status_breakdown": {
+      "answered": 860,
+      "no_sql": 9,
+      "llm_error:context": 127,
+      "exception": 4
+    },
+    "med_s": 9.63,
+    "mean_s": 25.12,
+    "p90_s": 45.4,
+    "p95_s": 108.23,
+    "p99_s": 330.26,
+    "t1_kv_pct": 78.08,
+    "all_kv_pct": 91.04,
+    "t1_prompt_avg": 5315.2,
+    "mean_turns": 8.95,
+    "tool_calls": {
+      "list_tables": 166,
+      "describe_table": 4125,
+      "cached_queries": 2475,
+      "execute_sql": 879,
+      "sample_rows": 1
+    },
+    "cat_wait_mean_s": 0.16,
+    "db_outcomes": {
+      "miss": 531,
+      "hit": 124,
+      "bypass": 210,
+      "coalesced": 14
+    },
+    "db_hit_pct": 14.11,
+    "dispatch": {
+      "n": 1000,
+      "nonempty": 735,
+      "shown": 3218,
+      "low_filtered": 16306,
+      "warnings": 2836
+    },
+    "av": {
+      "total": 0,
+      "ok": 0,
+      "fix": 0,
+      "to": 0,
+      "repaired_correct": 0,
+      "mean_rt_s": 0,
+      "med_rt_s": 0,
+      "errs": {},
+      "after": {}
+    }
+  },
+  {
+    "label": "Part 1B: qwen8-autoverify",
+    "dir": "62780915-qwen8-autoverify-truncated-canonical-substitute",
+    "total": 1000,
+    "answered": 1000,
+    "correct": 341,
+    "acc_of_answered_pct": 34.1,
+    "ctx_err": 0,
+    "status_breakdown": {
+      "answered": 1000
+    },
+    "med_s": 51.47,
+    "mean_s": 70.82,
+    "p90_s": 153.22,
+    "p95_s": 193.67,
+    "p99_s": 260.65,
+    "t1_kv_pct": 83.37,
+    "all_kv_pct": 87.52,
+    "t1_prompt_avg": 8805.6,
+    "mean_turns": 1.14,
+    "tool_calls": {
+      "describe_table": 53,
+      "cached_queries": 54,
+      "execute_sql": 27
+    },
+    "cat_wait_mean_s": 0.0,
+    "db_outcomes": {
+      "bypass": 24,
+      "miss": 3
+    },
+    "db_hit_pct": 0.0,
+    "dispatch": {
+      "n": 0,
+      "nonempty": 0,
+      "shown": 0,
+      "low_filtered": 0,
+      "warnings": 0
+    },
+    "av": {
+      "total": 1000,
+      "ok": 632,
+      "fix": 222,
+      "to": 146,
+      "repaired_correct": 8,
+      "mean_rt_s": 3.12,
+      "med_rt_s": 0.186,
+      "errs": {
+        "no_such_column": 178,
+        "timeout": 146,
+        "operational": 29,
+        "syntax": 11,
+        "no_such_table": 4
+      },
+      "after": {
+        "wrong_rows": 96,
+        "operational": 27,
+        "no_such_column": 81,
+        "syntax": 3,
+        "timeout": 6,
+        "no_such_table": 1
+      }
+    }
+  }
+]
