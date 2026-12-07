@@ -439,7 +439,7 @@ class Catalog:
 def install(tools, trace, tables, *, scope="private", awareness="live", full_results=True, result_trace=None,
             catalog_policy="relevant", catalog_k=DEFAULT_CATALOG_K, catalog_chars=DEFAULT_CATALOG_CHARS,
             gold_enabled=False, preformat=False, agent_sql_timeout_s=None,
-            catalog_min_score=0.0, filter_guard=False):
+            catalog_min_score=0.0, filter_guard=False, hide_catalog_tool=False):
     if agent_sql_timeout_s is not None and agent_sql_timeout_s <= 0:
         raise ValueError("Agent SQL timeout must be positive")
     if catalog_min_score < 0.0:
@@ -646,7 +646,7 @@ def install(tools, trace, tables, *, scope="private", awareness="live", full_res
 
     tools.run_query = run_query
     tools.call = call
-    if awareness != "off":
+    if awareness != "off" and not hide_catalog_tool:
         tools.TOOL_SPECS = [*tools.TOOL_SPECS, CATALOG]
     def seed(db, task, record, prepared):
         source = uuid.uuid4().hex

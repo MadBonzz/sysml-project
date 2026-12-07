@@ -22,6 +22,7 @@ catalog_policy = "relevant"
 catalog_min_score = 0.0
 filter_guard = false
 auto_verify = false
+hide_catalog_tool = false
 
 [profiles.semantic]
 run = "62253159"
@@ -192,3 +193,11 @@ filter_guard = true
 [profiles.qwen8-autoverify]
 extends = "qwen8"
 auto_verify = true
+
+[profiles.live-relevant-dispatch-guard-notool]
+extends = "live-relevant-dispatch-guard"
+hide_catalog_tool = true
+
+[profiles.live-relevant-sysprefix-notool]
+extends = "live-relevant-sysprefix"
+hide_catalog_tool = true

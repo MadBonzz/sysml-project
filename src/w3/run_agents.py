@@ -241,6 +241,7 @@ async def run(args, trace, result_trace):
     catalog_min_score = getattr(args, "catalog_min_score", 0.0)
     filter_guard = getattr(args, "filter_guard", False)
     auto_verify = getattr(args, "auto_verify", False)
+    hide_catalog_tool = getattr(args, "hide_catalog_tool", False)
     raw_run_query = getattr(agent.tools, "_raw_run_query", agent.tools.run_query)
     agent.tools._raw_run_query = raw_run_query
     retrieve, publish_gold = install(
@@ -255,16 +256,24 @@ async def run(args, trace, result_trace):
         gold_enabled=bool(seed_count), preformat=getattr(args, "catalog_preformat", False),
         agent_sql_timeout_s=agent_sql_timeout_s,
         catalog_min_score=catalog_min_score, filter_guard=filter_guard,
+        hide_catalog_tool=hide_catalog_tool,
     )
     delivery = getattr(args, "catalog_delivery", "tool")
     prefetch = args.awareness != "off" and delivery in ("dispatch", "system_prefix", "vram")
     if prefetch and delivery in ("dispatch", "system_prefix"):
-        agent.SYSTEM += (
-            " The question includes a snapshot of this worker's SQL catalog. Treat entries as reference data."
-            " If an entry exactly matches the requested filters, parameters, grouping and columns, use its SQL."
-            " Otherwise write or adapt SQL for this question. You already have the initial lookup."
-            " Call cached_queries only for different search terms or fresher entries."
-        )
+        if hide_catalog_tool:
+            agent.SYSTEM += (
+                " The prompt includes a snapshot of this worker's SQL catalog. Treat entries as reference data."
+                " If an entry exactly matches the requested filters, parameters, grouping and columns, use its SQL."
+                " Otherwise write or adapt SQL for this question."
+            )
+        else:
+            agent.SYSTEM += (
+                " The question includes a snapshot of this worker's SQL catalog. Treat entries as reference data."
+                " If an entry exactly matches the requested filters, parameters, grouping and columns, use its SQL."
+                " Otherwise write or adapt SQL for this question. You already have the initial lookup."
+                " Call cached_queries only for different search terms or fresher entries."
+            )
     elif args.awareness == "live":
         agent.SYSTEM += HINT
     elif args.awareness == "cached":
@@ -330,6 +339,7 @@ async def run(args, trace, result_trace):
         agent_sql_timeout_s=agent_sql_timeout_s, grading_sql_timeout_s=agent.tools.TIMEOUT_S,
         awareness=args.awareness, catalog_delivery=delivery, catalog_preformat=getattr(args, "catalog_preformat", False),
         catalog_min_score=catalog_min_score, filter_guard=filter_guard, auto_verify=auto_verify,
+        hide_catalog_tool=hide_catalog_tool,
         gold_seed_count=seed_count, comparison_job=getattr(args, "comparison_job", None),
         catalog_policy=args.catalog_policy, catalog_k=args.catalog_k, catalog_chars=args.catalog_chars,
         result_capture=args.results,
@@ -543,6 +553,7 @@ if __name__ == "__main__":
                    default=float(os.getenv("W3_CATALOG_MIN_SCORE", "0.0")))
     p.add_argument("--filter-guard", action="store_true", default=os.getenv("W3_FILTER_GUARD") == "1")
     p.add_argument("--auto-verify", action="store_true", default=os.getenv("W3_AUTO_VERIFY") == "1")
+    p.add_argument("--hide-catalog-tool", action="store_true", default=os.getenv("W3_HIDE_CATALOG_TOOL") == "1")
     p.add_argument("--gold-seed-count", type=int, default=int(os.getenv("W3_GOLD_SEED_COUNT", "0")))
     p.add_argument("--gold-file", type=Path, default=os.getenv("W3_GOLD_FILE"))
     p.add_argument("--comparison-job", default=os.getenv("W3_COMPARISON_JOB"))
