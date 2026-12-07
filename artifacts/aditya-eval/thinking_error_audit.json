@@ -1,0 +1,142 @@
+[
+  {
+    "run": "62683660-truncated-canonical-substitute",
+    "path": "/global/cfs/cdirs/m4999/team19/shared/w3-router-pilot-1k/task-outcomes/62683660-truncated-canonical-substitute.jsonl.gz",
+    "total": 1000,
+    "accuracy_pct": 34.6,
+    "correct": 346,
+    "no_answer": 1,
+    "timeout": 62,
+    "no_such_column": 183,
+    "no_such_table": 4,
+    "syntax": 8,
+    "operational": 21,
+    "wrong_rows_or_empty": 375,
+    "fixable_sql_errors": 216,
+    "fixable_by_tenant": {
+      "tpcds_sf10": 195,
+      "tpch_sf10": 10,
+      "tpch_sf100": 11
+    }
+  },
+  {
+    "run": "62717505-truncated-canonical-substitute",
+    "path": "/global/cfs/cdirs/m4999/team19/shared/w3-router-pilot-1k/task-outcomes/62717505-truncated-canonical-substitute.jsonl.gz",
+    "total": 1000,
+    "accuracy_pct": 41.4,
+    "correct": 414,
+    "no_answer": 0,
+    "timeout": 38,
+    "no_such_column": 132,
+    "no_such_table": 0,
+    "syntax": 16,
+    "operational": 32,
+    "wrong_rows_or_empty": 368,
+    "fixable_sql_errors": 180,
+    "fixable_by_tenant": {
+      "tpcds_sf10": 150,
+      "tpch_sf10": 13,
+      "tpch_sf100": 17
+    }
+  },
+  {
+    "run": "62678917",
+    "path": "/global/cfs/cdirs/m4999/team19/shared/w3-router-pilot-1k/task-outcomes/62678917.jsonl.gz",
+    "total": 1000,
+    "accuracy_pct": 22.6,
+    "correct": 226,
+    "no_answer": 0,
+    "timeout": 97,
+    "no_such_column": 47,
+    "no_such_table": 5,
+    "syntax": 4,
+    "operational": 17,
+    "wrong_rows_or_empty": 604,
+    "fixable_sql_errors": 73,
+    "fixable_by_tenant": {
+      "tpcds_sf10": 67,
+      "tpch_sf10": 3,
+      "tpch_sf100": 3
+    }
+  },
+  {
+    "run": "62682403-truncated-canonical-substitute",
+    "path": "/global/cfs/cdirs/m4999/team19/shared/w3-router-pilot-1k/task-outcomes/62682403-truncated-canonical-substitute.jsonl.gz",
+    "total": 1000,
+    "accuracy_pct": 37.0,
+    "correct": 370,
+    "no_answer": 0,
+    "timeout": 29,
+    "no_such_column": 190,
+    "no_such_table": 4,
+    "syntax": 12,
+    "operational": 32,
+    "wrong_rows_or_empty": 363,
+    "fixable_sql_errors": 238,
+    "fixable_by_tenant": {
+      "tpcds_sf10": 211,
+      "tpch_sf10": 12,
+      "tpch_sf100": 15
+    }
+  },
+  {
+    "run": "62262862",
+    "path": "/global/cfs/cdirs/m4999/team19/shared/w3-router-pilot-1k/task-outcomes/62262862.jsonl.gz",
+    "total": 1000,
+    "accuracy_pct": 10.3,
+    "correct": 103,
+    "no_answer": 30,
+    "timeout": 100,
+    "no_such_column": 87,
+    "no_such_table": 5,
+    "syntax": 8,
+    "operational": 39,
+    "wrong_rows_or_empty": 628,
+    "fixable_sql_errors": 139,
+    "fixable_by_tenant": {
+      "tpcds_sf10": 102,
+      "tpch_sf10": 16,
+      "tpch_sf100": 21
+    }
+  },
+  {
+    "run": "62253159",
+    "path": "/global/cfs/cdirs/m4999/team19/shared/w3-router-pilot-1k/task-outcomes/62253159.jsonl.gz",
+    "total": 1000,
+    "accuracy_pct": 13.0,
+    "correct": 130,
+    "no_answer": 36,
+    "timeout": 87,
+    "no_such_column": 70,
+    "no_such_table": 6,
+    "syntax": 12,
+    "operational": 45,
+    "wrong_rows_or_empty": 614,
+    "fixable_sql_errors": 133,
+    "fixable_by_tenant": {
+      "tpcds_sf10": 104,
+      "tpch_sf10": 10,
+      "tpch_sf100": 19
+    }
+  },
+  {
+    "run": "62475218-truncated-canonical",
+    "path": "/global/cfs/cdirs/m4999/team19/shared/w3-router-pilot-1k/task-outcomes/62475218-truncated-canonical.jsonl.gz",
+    "total": 1000,
+    "accuracy_pct": 24.8,
+    "correct": 248,
+    "no_answer": 18,
+    "timeout": 127,
+    "no_such_column": 53,
+    "no_such_table": 11,
+    "syntax": 8,
+    "operational": 33,
+    "wrong_rows_or_empty": 502,
+    "fixable_sql_errors": 105,
+    "fixable_by_tenant": {
+      "tpcds_sf10": 101,
+      "tpch_sf10": 0,
+      "tpch_sf100": 4
+    }
+  }
+]

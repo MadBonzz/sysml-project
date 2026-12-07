@@ -286,7 +286,159 @@ class TraceTests(unittest.TestCase):
             asyncio.run(self.check_driver("semantic", vram=True))
         self.assertFalse(buffers)
 
-    async def check_driver(self, policy, gold_prefix=0, vram=False):
+    def test_catalog_min_score_and_filter_guard(self):
+        cat = Catalog(preformat=True)
+        entries = [
+            (
+                "match",
+                "SELECT SUM(o_totalprice) FROM orders WHERE o_year = 1999 AND c_mktsegment = 'AUTOMOBILE'",
+                "Total order price in 1999 for AUTOMOBILE segment",
+                [1.0, 0.0],
+            ),
+            (
+                "mismatch",
+                "SELECT SUM(o_totalprice) FROM orders WHERE o_year = 1998 AND c_mktsegment = 'BUILDING'",
+                "Total order price in 1998 for BUILDING segment",
+                [0.8, 0.6],
+            ),
+            (
+                "low",
+                "SELECT COUNT(*) FROM nation",
+                "How many nations",
+                [0.0, 1.0],
+            ),
+        ]
+        for src, sql, q, vec in entries:
+            key = ("db", sql, 40)
+            _, entry = cat.reserve(key, src, True, dict(task_id=src, embedding=np.array(vec), question=q))
+            cat.publish(key, entry, (["value"], [], 0.0, None, None), 1)
+        reader_q = "Total order price in 1999 for AUTOMOBILE segment"
+        reader = dict(
+            task_id="reader",
+            embedding=np.array([1.0, 0.0]),
+            question=reader_q,
+            question_terms=terms(reader_q),
+        )
+        text, audit = cat.retrieve("db", reader, [], min_score=0.5, filter_guard=True)
+        self.assertEqual(audit["filtered_low_score"], 1)
+        self.assertEqual(audit["filter_warnings"], 1)
+        rows = json.loads(text)
+        self.assertEqual([s["source"] for s in audit["selected"]], ["match", "mismatch"])
+        self.assertEqual(rows[0]["origin_question"], "Total order price in 1999 for AUTOMOBILE segment")
+        self.assertNotIn("filter_warning", rows[0])
+        self.assertEqual(rows[1]["origin_question"], "Total order price in 1998 for BUILDING segment")
+        self.assertIn("filter_warning", rows[1])
+        self.assertIn("1998", rows[1]["filter_warning"])
+        self.assertIn("BUILDING", rows[1]["filter_warning"])
+
+    def test_system_prefix_delivery_driver(self):
+        asyncio.run(self.check_driver("semantic", delivery="system_prefix"))
+
+    def test_auto_verify_repairs_sql_error(self):
+        asyncio.run(self._check_auto_verify_repairs_sql_error())
+
+    async def _check_auto_verify_repairs_sql_error(self):
+        router_trace = Trace(self.tmp, "encoder")
+        result_trace = Trace(self.tmp, "results")
+        self.resources.callback(router_trace.close)
+        self.resources.callback(result_trace.close)
+        encoder = SimpleNamespace(encode_task=lambda tid, q: np.eye(4)[0])
+        server = make_server(None, 0, encoder=encoder)
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        urls, runners, seen_requests = [], [], []
+
+        async def chat(request):
+            body = await request.json()
+            seen_requests.append(body)
+            n_asst = sum(m["role"] == "assistant" for m in body["messages"])
+            if n_asst == 0:
+                msg = dict(role="assistant", content="```sql\nSELECT nonexistent_col FROM items\n```")
+            else:
+                self.assertEqual(body["tool_choice"], "none")
+                self.assertIn("Executing your SQL in DuckDB failed:", body["messages"][-1]["content"])
+                msg = dict(role="assistant", content="```sql\nSELECT COUNT(*) FROM items\n```")
+            return web.json_response(
+                dict(
+                    id="chatcmpl-" + body["request_id"],
+                    choices=[{"message": msg}],
+                    usage=dict(prompt_tokens=50, completion_tokens=5),
+                )
+            )
+
+        try:
+            for _ in range(4):
+                app = web.Application()
+                app.router.add_post("/v1/chat/completions", chat)
+                runner = web.AppRunner(app)
+                await runner.setup()
+                await web.TCPSite(runner, "127.0.0.1", 0).start()
+                runners.append(runner)
+                urls.append(f"http://127.0.0.1:{runner.addresses[0][1]}")
+            stream = self.tmp / "autoverify_stream"
+            stream.write_text(json.dumps(dict(
+                qid="q0",
+                question="Count all items",
+                template_id="t0",
+                pos=0,
+                phrasing_id=0,
+                is_repeat=False,
+                db_path=self.db,
+                bench="tpch",
+                tenant="items",
+                gold_rows=[["600"]],
+                gold_sql="SELECT count(*) FROM items",
+            )) + "\n")
+            (self.tmp / "brief_tpch_compact.txt").write_text("items(id)")
+            args = SimpleNamespace(
+                n=1,
+                rate=6000,
+                urls=urls,
+                router=f"http://127.0.0.1:{server.server_port}",
+                agent_dir=AGENT,
+                stream=stream,
+                db_root=None,
+                brief_dir=self.tmp,
+                model="fixture",
+                results="full",
+                scope="private",
+                awareness="off",
+                catalog_delivery="tool",
+                auto_verify=True,
+                gold_seed_count=0,
+                gold_file=None,
+                catalog_policy="relevant",
+                catalog_k=DEFAULT_CATALOG_K,
+                catalog_chars=DEFAULT_CATALOG_CHARS,
+                seed=0,
+                assignment="random",
+                assignment_seed=0,
+                drain=30,
+            )
+            with patch.dict(sys.modules):
+                sys.modules.pop("run_w", None)
+                sys.modules.pop("tools_duckdb", None)
+                await run(args, self.trace, result_trace)
+        finally:
+            for r in runners:
+                await r.cleanup()
+            server.shutdown()
+            thread.join()
+            server.server_close()
+        for trace in (self.trace, router_trace, result_trace):
+            trace.close()
+        records = list(events(self.trace.path))
+        verifies = [e for e in records if e["event"] == "auto_verify"]
+        self.assertEqual(len(verifies), 1)
+        self.assertTrue(verifies[0]["triggered_repair"])
+        self.assertEqual(verifies[0]["error"], "no_such_column")
+        self.assertEqual(len(seen_requests), 2)
+        ends = [e for e in records if e["event"] == "task_end"]
+        self.assertEqual(len(ends), 1)
+        self.assertEqual(ends[0]["status"], "answered")
+        self.assertTrue(ends[0]["outcome"]["correct"])
+
+    async def check_driver(self, policy, gold_prefix=0, vram=False, delivery=None):
         router_trace = Trace(self.tmp, "encoder" if policy == "random" else "router")
         result_trace = Trace(self.tmp, "results")
         self.resources.callback(router_trace.close)
@@ -387,7 +539,7 @@ class TraceTests(unittest.TestCase):
                 results="full",
                 scope="private",
                 awareness="live",
-                catalog_delivery="vram" if vram else ("tool" if gold_prefix else "dispatch"),
+                catalog_delivery=delivery or ("vram" if vram else ("tool" if gold_prefix else "dispatch")),
                 gold_seed_count=gold_prefix, gold_file=gold_file,
                 catalog_policy="relevant", catalog_k=DEFAULT_CATALOG_K, catalog_chars=DEFAULT_CATALOG_CHARS,
                 seed=0,
@@ -456,8 +608,15 @@ class TraceTests(unittest.TestCase):
         for e in first_requests:
             snapshot = snapshots[e["task_id"]]
             self.assertEqual(snapshot["worker"], e["worker"])
-            prompt = e["messages_added"][-1]["content"]
-            _, content = prompt.split("Worker SQL catalog snapshot:\n")
+            if delivery == "system_prefix":
+                self.assertEqual(snapshot["delivery"], "system_prefix")
+                sys_msg = e["messages_added"][0]["content"]
+                self.assertTrue(sys_msg.startswith("Worker SQL catalog snapshot:\n"))
+                content = sys_msg.split("Worker SQL catalog snapshot:\n", 1)[1].split("\n\n", 1)[0]
+                self.assertNotIn("Worker SQL catalog snapshot:\n", e["messages_added"][-1]["content"])
+            else:
+                prompt = e["messages_added"][-1]["content"]
+                _, content = prompt.split("Worker SQL catalog snapshot:\n")
             if snapshot["selected"]:
                 entries = json.loads(content)
                 self.assertEqual(len(entries), len(snapshot["selected"]))
