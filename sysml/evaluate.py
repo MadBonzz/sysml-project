@@ -31,8 +31,7 @@ def calibrate(ops, out, dsn=DSN, profile=False, oracle=None):
             raise ValueError("CDC catalog is empty")
         name, role = c.execute("select current_database(),current_user").fetchone()
 
-        def direct(op):
-            a = analyze(op["sql"], op.get("params", []), op["context"], "N0", cat)
+        def direct(op, analysis):
             with c.transaction():
                 db.begin(c)
                 v = db.watermark(c)
@@ -41,8 +40,11 @@ def calibrate(ops, out, dsn=DSN, profile=False, oracle=None):
                 "version": v,
                 "db_ms": cost,
                 "size": len(encoded(value)),
-                "digest": fingerprint(value, a.ordered),
+                "digest": fingerprint(value, analysis.ordered),
             }
+
+        def snapshot():
+            return {k: direct(op, analysis) for k, (op, analysis) in previous.items()}
 
         out = fresh(out)
         Path(str(out) + ".catalog.json").write_bytes(encoded(cat))
@@ -59,25 +61,16 @@ def calibrate(ops, out, dsn=DSN, profile=False, oracle=None):
                 }
                 rid = digest([op["sql"], op.get("params", []), ctx])
                 op = {**op, "context": ctx, "raw_id": rid}
-                observed = direct(op)
                 a = analyze(op["sql"], op.get("params", []), ctx, "N0", cat)
                 if a.key:
                     previous[rid] = (op, a)
-                append(out, {**op, **observed})
+                append(out, {**op, **direct(op, a)})
             elif op["kind"] == "write":
-                before = (
-                    {k: direct(q) for k, (q, _) in previous.items()}
-                    if oracle_file
-                    else {}
-                )
+                before = snapshot() if oracle_file else {}
                 start = time.perf_counter()
                 commit = db.write(c, op)
                 elapsed = ms(start)
-                post = (
-                    {k: direct(q) for k, (q, _) in previous.items()}
-                    if profile or oracle_file
-                    else {}
-                )
+                post = snapshot() if profile or oracle_file else {}
                 if before:
                     if any(
                         x["version"] != commit["version"] for x in post.values()

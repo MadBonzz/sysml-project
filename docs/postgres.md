@@ -36,6 +36,27 @@ The evidence preserves the original paths and run settings. Windows launchers cu
 
 The completed RQ2 and RQ3 campaign preserves its [trial results, request logs, and calibrated inputs](../artifacts/low-concurrency-20261104/) and its [replay audit totals](../artifacts/low-concurrency-20261104/rq2-rq3-audit.json).
 
+### Reproduce the published Windows batch
+
+The original batch orchestrator and two-stack probe are available in a pinned
+source export. From the current checkout, stage the source into a fresh folder.
+
+```powershell
+$historical = Join-Path $env:TEMP ("sysml-postgres-" + [Guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $historical | Out-Null
+$archive = Join-Path $historical "source.zip"
+git archive --format=zip --output=$archive 409c26db1637f319114c2dbc0b82d3adec98b8b5 sysml scripts sql configs pyproject.toml uv.lock .dockerignore benchbase.Dockerfile compose.yaml
+Expand-Archive -LiteralPath $archive -DestinationPath $historical
+Set-Location $historical
+```
+
+Restore BenchBase and run `uv sync` as above, then prepare a clean CH template
+with `scripts/prepare-ch.ps1`. Run
+`uv run python scripts/run_low_concurrency.py --all-clients` for the published
+client-count matrix. The staged directory receives the new run's results.
+The earlier pilots' scripts are at the same revision under
+`artifacts/rq2a-pilot-20261104/` and `artifacts/refresh-eviction-pilot-20261104/`.
+
 ## Future setup and execution
 
 These are instructions for a later, explicitly authorized run. Run from `D:\Projects\sysml-project`. PowerShell examples assume the installed project environment is active. Each result command creates a new output file and refuses to overwrite an earlier one.

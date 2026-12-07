@@ -14,34 +14,14 @@ NODES = set(
     """SelectStmt ResTarget ColumnRef String A_Star A_Const Integer Float Boolean
 RangeVar Alias A_Expr BoolExpr NullTest BooleanTest ParamRef FuncCall SortBy JoinExpr
 RangeSubselect SubLink List TypeCast TypeName CommonTableExpr WithClause CaseExpr CaseWhen
-CoalesceExpr MinMaxExpr SQLValueFunction""".split()
-) - {"SQLValueFunction"}
-FUNCS = {
-    "count",
-    "min",
-    "max",
-    "sum",
-    "avg",
-    "abs",
-    "lower",
-    "upper",
-    "length",
-    "round",
-}
+CoalesceExpr MinMaxExpr""".split()
+)
+AGGREGATES = {"count", "min", "max", "sum", "avg"}
+FUNCS = AGGREGATES | {"abs", "lower", "upper", "length", "round"}
 OPS = {"=", "<>", "<", ">", "<=", ">=", "+", "-", "*", "/", "~~", "!~~", "||"}
-TYPES = {
-    "int2",
-    "int4",
-    "int8",
-    "numeric",
-    "text",
-    "varchar",
-    "bpchar",
-    "bool",
-    "date",
-    "timestamp",
-}
 INTS = {"int2", "int4", "int8"}
+TEMPORAL_TYPES = {"date", "timestamp"}
+TYPES = INTS | TEMPORAL_TYPES | {"numeric", "text", "varchar", "bpchar", "bool"}
 CONTEXT = {
     "role": "bench",
     "search_path": "pg_catalog,public",
@@ -157,7 +137,7 @@ def analyze(sql, params, context, policy, catalog):
                     or typ.get("arrayBounds")
                 ):
                     raise ValueError("unmodeled cast target")
-                if names[-1] in {"date", "timestamp"}:
+                if names[-1] in TEMPORAL_TYPES:
                     literal = (
                         v.get("arg", {})
                         .get("A_Const", {})
@@ -230,7 +210,7 @@ def analyze(sql, params, context, policy, catalog):
             else "aggregate"
             if any(
                 k == "FuncCall"
-                and strings(v["funcname"])[-1] in {"sum", "avg", "min", "max", "count"}
+                and strings(v["funcname"])[-1] in AGGREGATES
                 for k, v in ns
             )
             else "point"

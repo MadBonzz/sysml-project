@@ -2,17 +2,15 @@
 import argparse
 import json
 import random
-import re
 import statistics
-import tempfile
 from pathlib import Path
 
 import torch
 
-from cached_blocks import BlockBank, block_keys, cache_from_outputs, merged_outputs, native_cache, stitched_outputs
-from gsm8k import SYSTEM, grade, synced
-from run import Experiment, add_rows, attend, proj, residual, rr, tv
-from verify_cached_gsm8k import grade_run, jsonl, read_csv
+from cached_blocks import block_keys, cache_from_outputs, merged_outputs, native_cache, stitched_outputs
+from gsm8k import synced
+from run import add_rows, attend, proj, residual, rr, tv
+from verify_cached_gsm8k import grade_run, jsonl, prepare_replay, read_csv, replay_groups
 
 
 def audit_matrices(exp, triple, entries, group, method, out):
@@ -58,62 +56,36 @@ def main():
     a = parser.parse_args()
     config = json.loads((a.previous / "design.json").read_text())
     assert config == json.loads((a.summary_run / "design.json").read_text())
-    assert (a.model / "REVISION").read_text().strip() == config["model_revision"]
-    a.out.mkdir(parents=True, exist_ok=True)
-    if any(a.out.iterdir()):
-        raise ValueError("Use a fresh output directory")
-    train = jsonl(a.data / "train.jsonl")
-    test = jsonl(a.data / "test.jsonl")
-    old = {(r["mode"], r["test_id"]): r for r in jsonl(a.previous / "responses.jsonl")}
+    exp, test, old = prepare_replay(a, config)
     compressed = {(r["method"], r["test_id"]): r for r in jsonl(a.summary_run / "responses.jsonl")}
     triples = config["triples"]
-    examples = [(train[i]["question"], re.sub(r"<<[^<>]*>>", "", train[i]["answer"])) for i in config["train_ids"]]
-    torch.set_float32_matmul_precision("highest")
-    torch.set_num_threads(2)
-    exp = Experiment(a.model, dict(system=SYSTEM, examples=examples, probes=[]), "bare")
     singles = {i: native_cache(exp, exp.s + exp.examples[i]) for i in {t[0] for t in triples}}
     rng = random.Random(config["seed"])
-    (a.out / "design.json").write_text(json.dumps(config, indent=2))
-    for layout in ("bare", "anchored"):
-        exp.layout = layout
-        with tempfile.TemporaryDirectory(dir=a.out) as scratch:
-            bank = BlockBank(scratch, "scores")
-            start = synced()
-            contexts = bank.build(exp, triples)
-            offline = synced() - start
-            for strategy in ("adjacent", "actual"):
-                used = {k for triple in triples for block in block_keys(exp, triple, strategy) for k in block}
-                add_rows(a.out/"offline.csv", [dict(layout=layout, positions=strategy, entries=len(used),
-                    bytes=sum(bank.entries[k][1] for k in used), union_build_s=offline, context_prefills=contexts)])
-            print(f"{layout}: saved literal unnormalized attention matrices", flush=True)
-            for group, triple in enumerate(triples, start=1):
-                batch = config["test_ids"][(group-1)*8:group*8]
-                tasks = [(i, test[i]["question"], grade(test[i]["answer"])[0]) for i in batch]
-                first = singles[triple[0]]
-                suffix = exp.examples[triple[1]] + exp.examples[triple[2]]
-                ids = exp.s + exp.examples[triple[0]] + suffix
-                strategies = ["adjacent", "actual"]
-                rng.shuffle(strategies)
-                for strategy in strategies:
-                    name = layout + "_" + strategy
-                    entries, transfer = bank.load(block_keys(exp, triple, strategy))
-                    # These matrices are loaded from the offline bank. No QK products are formed here.
-                    def build():
-                        return cache_from_outputs(exp, first, suffix, stitched_outputs(entries))
-                    build()
-                    for rep in range(4):
-                        start = synced()
-                        state = build()
-                        elapsed = synced() - start
-                        add_rows(a.out / "timings.csv", [dict(method=name, group=group, repetition=rep,
-                            online_prefix_ms=1000*elapsed, host_to_gpu_s=transfer)])
-                        if rep < 3:
-                            del state
-                    grade_run(exp, ids, state, tasks, name, group, config["max_new_tokens"], old, a.out)
+    for layout, bank, group, triple, tasks, suffix in replay_groups(exp, config, test, a.out, "scores"):
+        first = singles[triple[0]]
+        ids = exp.s + exp.examples[triple[0]] + suffix
+        strategies = ["adjacent", "actual"]
+        rng.shuffle(strategies)
+        for strategy in strategies:
+            name = layout + "_" + strategy
+            entries, transfer = bank.load(block_keys(exp, triple, strategy))
+            # These matrices are loaded from the offline bank. No QK products are formed here.
+            def build():
+                return cache_from_outputs(exp, first, suffix, stitched_outputs(entries))
+            build()
+            for rep in range(4):
+                start = synced()
+                state = build()
+                elapsed = synced() - start
+                add_rows(a.out / "timings.csv", [dict(method=name, group=group, repetition=rep,
+                    online_prefix_ms=1000*elapsed, host_to_gpu_s=transfer)])
+                if rep < 3:
                     del state
-                    audit_matrices(exp, triple, entries, group, name, a.out)
-                    del entries
-                print(f"{layout}: scored {group}/{len(triples)}", flush=True)
+            grade_run(exp, ids, state, tasks, name, group, config["max_new_tokens"], old, a.out)
+            del state
+            audit_matrices(exp, triple, entries, group, name, a.out)
+            del entries
+        print(f"{layout}: scored {group}/{len(triples)}", flush=True)
     data = jsonl(a.out / "responses.jsonl")
     times = read_csv(a.out, "timings.csv")
     methods = sorted({row["method"] for row in data})

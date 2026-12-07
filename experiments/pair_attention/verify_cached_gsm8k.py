@@ -21,6 +21,45 @@ def jsonl(path):
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
+def prepare_replay(args, config):
+    assert (args.model / "REVISION").read_text().strip() == config["model_revision"]
+    train, test = (jsonl(args.data / f"{split}.jsonl") for split in ("train", "test"))
+    examples = [(train[i]["question"], re.sub(r"<<[^<>]*>>", "", train[i]["answer"]))
+                for i in config["train_ids"]]
+    old = {(row["mode"], row["test_id"]): row for row in jsonl(args.previous / "responses.jsonl")}
+    args.out.mkdir(parents=True, exist_ok=True)
+    if any(args.out.iterdir()):
+        raise ValueError("Use a fresh output directory")
+    torch.set_float32_matmul_precision("highest")
+    torch.set_num_threads(2)
+    exp = Experiment(args.model, dict(system=SYSTEM, examples=examples, probes=[]), "bare")
+    (args.out / "design.json").write_text(json.dumps(config, indent=2))
+    return exp, test, old
+
+
+def replay_groups(exp, config, test, out, representation):
+    triples = config["triples"]
+    prefill_column = ("context_prefills" if representation == "scores" else "union_pair_or_single_prefills")
+    for layout in ("bare", "anchored"):
+        exp.layout = layout
+        with tempfile.TemporaryDirectory(dir=out) as scratch:
+            bank = BlockBank(scratch, representation)
+            start = synced()
+            contexts = bank.build(exp, triples)
+            offline = synced() - start
+            for strategy in ("adjacent", "actual"):
+                keys = {key for triple in triples for block in block_keys(exp, triple, strategy) for key in block}
+                add_rows(out / "offline.csv", [dict(layout=layout, positions=strategy, entries=len(keys),
+                    bytes=sum(bank.entries[key][1] for key in keys), union_build_s=offline,
+                    **{prefill_column: contexts})])
+            print(f"{layout}: built {representation} pair results in {offline:.1f}s", flush=True)
+            for group, triple in enumerate(triples, 1):
+                ids = config["test_ids"][(group - 1) * 8:group * 8]
+                tasks = [(i, test[i]["question"], grade(test[i]["answer"])[0]) for i in ids]
+                suffix = exp.examples[triple[1]] + exp.examples[triple[2]]
+                yield layout, bank, group, triple, tasks, suffix
+
+
 def next_token(exp, past, question):
     ids = exp.tok.encode("<|im_start|>user\n" + question
                          + "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
@@ -139,68 +178,41 @@ def main():
     for arg in ("model", "data", "previous", "out"):
         p.add_argument("--" + arg, type=Path, required=True)
     a = p.parse_args()
-    a.out.mkdir(parents=True, exist_ok=True)
-    if any(a.out.iterdir()):
-        raise ValueError("Use a fresh output directory")
     config = json.loads((a.previous / "design.json").read_text())
-    assert (a.model / "REVISION").read_text().strip() == config["model_revision"]
     for split in ("train", "test"):
         assert hashlib.sha256((a.data / (split + ".jsonl")).read_bytes()).hexdigest() == config[split + "_sha256"]
-    old = {(r["mode"], r["test_id"]): r for r in jsonl(a.previous / "responses.jsonl")}
-    train = jsonl(a.data / "train.jsonl")
-    test = jsonl(a.data / "test.jsonl")
-    examples = [(train[i]["question"], re.sub(r"<<[^<>]*>>", "", train[i]["answer"])) for i in config["train_ids"]]
-    torch.set_float32_matmul_precision("highest")
-    torch.set_num_threads(2)
-    exp = Experiment(a.model, dict(system=SYSTEM, examples=examples, probes=[]), "bare")
+    exp, test, old = prepare_replay(a, config)
     triples = config["triples"]
-    (a.out / "design.json").write_text(json.dumps(config, indent=2))
     rng = random.Random(config["seed"])
-    singles = {i: native_cache(exp, exp.s + exp.examples[i]) for i in range(len(examples))}
-    for layout in ("bare", "anchored"):
-        exp.layout = layout
-        with tempfile.TemporaryDirectory(dir=a.out) as scratch:
-            bank = BlockBank(scratch)
+    singles = {i: native_cache(exp, exp.s + ids) for i, ids in enumerate(exp.examples)}
+    for layout, bank, group, triple, tasks, suffix in replay_groups(exp, config, test, a.out, "summary"):
+        first = singles[triple[0]]
+        prefix_ids = exp.s + exp.examples[triple[0]] + suffix
+        builders = {"exact": lambda: native_cache(exp, suffix, first)}
+        if layout == "bare":
+            builders["singleton"] = lambda: independent_cache(exp, triple, singles)
+        for strategy in ("adjacent", "actual"):
+            keys = block_keys(exp, triple, strategy)
             start = synced()
-            n_ctx = bank.build(exp, triples)
-            offline = synced() - start
-            for strategy in ("adjacent", "actual"):
-                keys = {k for triple in triples for group in block_keys(exp, triple, strategy) for k in group}
-                add_rows(a.out / "offline.csv", [dict(layout=layout, positions=strategy, entries=len(keys),
-                        bytes=sum(bank.entries[k][1] for k in keys), union_build_s=offline,
-                        union_pair_or_single_prefills=n_ctx)])
-            print(f"{layout}: built all pair results offline in {offline:.1f}s", flush=True)
-            for group, triple in enumerate(triples, start=1):
-                ids = config["test_ids"][(group-1)*8:group*8]
-                tasks = [(i, test[i]["question"], grade(test[i]["answer"])[0]) for i in ids]
-                first = singles[triple[0]]
-                suffix = exp.examples[triple[1]] + exp.examples[triple[2]]
-                prefix_ids = exp.s + exp.examples[triple[0]] + suffix
-                builders = {"exact": lambda: native_cache(exp, suffix, first)}
-                if layout == "bare":
-                    builders["singleton"] = lambda: independent_cache(exp, triple, singles)
-                for strategy in ("adjacent", "actual"):
-                    keys = block_keys(exp, triple, strategy)
-                    start = synced()
-                    entries, transfer = bank.load(keys)
-                    load_s = synced() - start
-                    name = layout + "_" + strategy
-                    builders[name] = lambda entries=entries: assembled_cache(exp, first, suffix, entries)
-                    add_rows(a.out / "load.csv", [dict(method=name, group=group, disk_and_transfer_s=load_s,
-                        host_to_gpu_s=transfer, hot_pair_bytes=sum(bank.entries[k][1] for g in keys for k in g))])
-                bench(builders, rng, a.out, group, layout)
-                order = list(builders)
-                rng.shuffle(order)
-                for name in order:
-                    if name == "exact" and layout == "anchored":
-                        continue
-                    state = builders[name]()
-                    if name.endswith("_actual"):
-                        validate(exp, triple, layout, state, [(i, q) for i, q, _ in tasks], a.out, group)
-                    grade_run(exp, prefix_ids, state, tasks, name, group, config["max_new_tokens"], old, a.out)
-                    del state
-                del entries, builders
-                print(f"{layout}: finished {group}/{len(triples)} groups", flush=True)
+            entries, transfer = bank.load(keys)
+            load_s = synced() - start
+            name = layout + "_" + strategy
+            builders[name] = lambda entries=entries: assembled_cache(exp, first, suffix, entries)
+            add_rows(a.out / "load.csv", [dict(method=name, group=group, disk_and_transfer_s=load_s,
+                host_to_gpu_s=transfer, hot_pair_bytes=sum(bank.entries[k][1] for g in keys for k in g))])
+        bench(builders, rng, a.out, group, layout)
+        order = list(builders)
+        rng.shuffle(order)
+        for name in order:
+            if name == "exact" and layout == "anchored":
+                continue
+            state = builders[name]()
+            if name.endswith("_actual"):
+                validate(exp, triple, layout, state, [(i, q) for i, q, _ in tasks], a.out, group)
+            grade_run(exp, prefix_ids, state, tasks, name, group, config["max_new_tokens"], old, a.out)
+            del state
+        del entries, builders
+        print(f"{layout}: finished {group}/{len(triples)} groups", flush=True)
     summarize(a.out, config, old)
 
 

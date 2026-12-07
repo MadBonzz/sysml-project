@@ -102,7 +102,7 @@ if [[ -n ${W3_FEWSHOT_ORDER:-} ]]; then
     export W3_FEWSHOT_PLAN="$out/$(basename "$W3_FEWSHOT_PLAN")"
     export W3_FEWSHOT_BANK="$out/$(basename "$W3_FEWSHOT_BANK")"
 fi
-cp "$code"/{plain_select,granite_final_prompt,q4_pilot_router}.py "$out/"
+cp "$code"/{plain_select,granite_final_prompt}.py "$out/"
 if [[ -n ${W3_POOL:-} ]]; then
     cp "$code"/split_pool/{check_pool,complexity,isolation,proxy}.py "$out/"
 fi
@@ -125,38 +125,54 @@ trap cleanup EXIT
 setsid nvidia-smi --query-gpu=timestamp,uuid,utilization.gpu,utilization.memory,memory.used,power.draw,clocks.sm \
     --format=csv,nounits --loop=1 > "$out/gpu-samples.csv" 2> "$out/gpu-sampler.log" &
 pids+=("$!")
-router_script=router.py
 if [[ ${W3_ENCODER_SCOPE:-minilm} != minilm ]]; then
-    router_script=q4_pilot_router.py
     cpu_args+=(--q4-dir "${W3_Q4_DIR:?}")
 fi
-setsid "$cpu/env/bin/python" "$out/$router_script" --model-dir "$cpu/model" --trace-dir "$out" \
+setsid "$cpu/env/bin/python" "$out/router.py" --model-dir "$cpu/model" --trace-dir "$out" \
     --embedding-batch "${W3_BATCH:-16}" "${cpu_args[@]}" > "$out/$cpu_log" 2>&1 &
 pids+=("$!")
-urls=()
-if [[ -n ${W3_POOL:-} ]]; then
-    source "$code/split_pool/launch_backends.sh"
-else
-    parser_args=(--tool-call-parser hermes)
-    if [[ $served == ibm-granite/* ]]; then
-        parser_args=(--tool-call-parser qwen3_coder)
-        if [[ ${W3_THINKING:-0} == 1 ]]; then parser_args+=(--reasoning-parser granite_thinking_parser); fi
-    elif [[ ${W3_THINKING:-0} == 1 ]]; then
-        parser_args+=(--reasoning-parser qwen3)
-    fi
-    for i in 0 1 2 3; do
-        port=$((9120+i))
+urls=() physical_urls=()
+for i in 0 1 2 3; do
+    port=$((9120+i))
+    physical_urls+=("http://127.0.0.1:$port")
+    weights=$model backend=$served built_in_reasoning=${W3_THINKING:-0}
+    worker_env=("CUDA_VISIBLE_DEVICES=${gpus[i]}" "W3_WORKER=$i")
+    options=()
+    if [[ -n ${W3_POOL:-} ]]; then
+        backend=Qwen/Qwen3-8B built_in_reasoning=1
+        layout=${W3_QWEN_PUBLIC_LAYOUTS:-${D:-.}/qformat.json}
+        if [[ $W3_POOL == mixed && $i -ge 2 ]]; then
+            weights=${W3_GRANITE_MODEL_PATH:-$(cat "$D/model.path")}
+            backend=ibm-granite/granite-4.2-8b
+            layout=${W3_GRANITE_PUBLIC_LAYOUTS:-${D:-.}/gformat.json}
+        elif [[ $W3_POOL == pd22 ]]; then
+            role=kv_producer; [[ $i -lt 2 ]] || role=kv_consumer
+            options+=(--kv-transfer-config "{\"kv_connector\":\"NixlConnector\",\"kv_role\":\"$role\",\"engine_id\":\"w3-$SLURM_JOB_ID-$i\",\"kv_load_failure_policy\":\"fail\"}")
+        fi
+        worker_env+=("W3_PUBLIC_LAYOUTS=$layout" "VLLM_NIXL_SIDE_CHANNEL_HOST=127.0.0.1"
+                     "VLLM_NIXL_SIDE_CHANNEL_PORT=$((5650+i))")
+        urls+=("http://127.0.0.1:9110/$i")
+        printf '%s\t%s\t%s\t%s\n' "$i" "${gpus[i]}" "$port" "$backend" >> "$out/workers.tsv"
+    else
+        options+=(--speculative-config '{"method":"suffix","num_speculative_tokens":24}')
         urls+=("http://127.0.0.1:$port")
         printf '%s\t%s\t%s\n' "$i" "${gpus[i]}" "$port" >> "$out/workers.tsv"
-        CUDA_VISIBLE_DEVICES=${gpus[i]} W3_WORKER=$i setsid "$VIRTUAL_ENV/bin/python" "$VIRTUAL_ENV/bin/vllm" serve "$model" \
-            --served-model-name "$served" --port "$port" --host 127.0.0.1 --tensor-parallel-size 1 \
-            --max-model-len 32768 --gpu-memory-utilization 0.90 --seed 0 --enable-prefix-caching \
-            --enable-per-request-metrics --enable-prompt-tokens-details --enable-auto-tool-choice \
-            "${parser_args[@]}" --no-async-scheduling \
-            --speculative-config '{"method":"suffix","num_speculative_tokens":24}' > "$out/server-$i.log" 2>&1 &
-        pids+=("$!")
-    done
-    physical_urls=("${urls[@]}")
+    fi
+    tool_parser=hermes reasoning_parser=qwen3
+    if [[ $backend == ibm-granite/* ]]; then
+        tool_parser=qwen3_coder reasoning_parser=granite_thinking_parser
+    fi
+    if [[ $built_in_reasoning == 1 ]]; then options+=(--reasoning-parser "$reasoning_parser"); fi
+    env "${worker_env[@]}" setsid "$VIRTUAL_ENV/bin/python" "$VIRTUAL_ENV/bin/vllm" serve "$weights" \
+        --served-model-name "$backend" --port "$port" --host 127.0.0.1 --tensor-parallel-size 1 \
+        --max-model-len 32768 --gpu-memory-utilization 0.90 --seed 0 --enable-prefix-caching \
+        --enable-per-request-metrics --enable-prompt-tokens-details --enable-auto-tool-choice \
+        --tool-call-parser "$tool_parser" --no-async-scheduling "${options[@]}" > "$out/server-$i.log" 2>&1 &
+    pids+=("$!")
+done
+if [[ -n ${W3_POOL:-} ]]; then
+    setsid python "$out/proxy.py" > "$out/proxy.log" 2>&1 &
+    pids+=("$!")
 fi
 deadline=$((SECONDS+1500))
 for endpoint in http://127.0.0.1:9100/status "${physical_urls[@]/%//health}"; do

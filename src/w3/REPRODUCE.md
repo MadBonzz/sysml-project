@@ -110,8 +110,10 @@ with a reference and a follow-up trace directory.
 
 ```bash
 t="$SCRATCH/w3-router/traces"
-python src/w3/export_december_runs.py ./my-results "$t/$W3_COMPARISON_JOB"
-python src/w3/compare_followup.py "$t/$W3_COMPARISON_JOB" "$t/${gold_job%%;*}"
+reference="$t/<semantic-trace-directory>"
+followup="$t/<gold100-trace-directory>"
+python src/w3/export_december_runs.py ./my-results "$reference" "$followup"
+python src/w3/compare_followup.py "$reference" "$followup"
 ```
 
 Queueing and tool completion can vary even with the same input order and seed.
@@ -138,6 +140,24 @@ Read `src/w3/REPRODUCE.md` in the exported directory for the original commands. 
 traces, databases and model weights remain on team storage. For the original
 December launches, the [December launch archive](../../artifacts/w3-task-outcomes/README.md)
 includes the deployment sources and the benchmark settings.
+
+### Original auxiliary W3 scripts
+
+The early few-shot staging and comparison scripts, teacher collection, offline
+admission replay, native suffix probe, and Q4 and Granite layout builders are
+available at the revision below. Export them into an isolated directory with
+their published inputs.
+
+```bash
+historical=$(mktemp -d)
+git archive 409c26db1637f319114c2dbc0b82d3adec98b8b5 src/w3 \
+    artifacts/w3-repeat-and-fewshot artifacts/w3-task-outcomes/december-launch-sources.tar.gz |
+    tar -x -C "$historical"
+```
+
+For live replays use the [published-run launcher](../../artifacts/w3-repeat-and-fewshot/published/README.md)
+or the December guides below. The auxiliary launch scripts include the original
+scratch layout and need those paths mapped to the replay account.
 
 ## December campaign replay guides
 
