@@ -18,6 +18,8 @@ The [campaign inventory](artifacts/w3-task-outcomes/index.csv) covers 33 runs an
 
 ## Run an evaluation
 
+### Score the published W3 results
+
 From the repository root, Python 3.11+ can inspect the configuration and independently score the archived tasks on a laptop. These commands use the standard library.
 
 ```sh
@@ -27,9 +29,12 @@ python src/w3/eval.py score semantic
 python src/w3/eval.py score q4-all
 ```
 
-For a live replay on Perlmutter, stage the CPU encoder, frozen DuckDB agent and vLLM environment once. The shared W3 databases are TPC-H SF10, TPC-H SF100 and TPC-DS SF10. The example below uses the team's read-only database copies. Run it from a checkout visible to compute nodes. Substitute your NERSC project account as needed.
+### Run W3 on Perlmutter
+
+From a checkout visible to compute nodes, stage the CPU encoder, pinned DuckDB agent and vLLM environment on a login node. The example uses the team's read-only TPC-H SF10, TPC-H SF100 and TPC-DS SF10 snapshots. Use your own NERSC GPU account. For another installation, set `W3_DB_ROOT` to your snapshots and `W3_DATA` to the directory containing the two schema briefs. See the [workload and database setup](src/w3/REPRODUCE.md#prepare-the-workload-and-databases-once-on-cpu).
 
 ```sh
+module load cray-python/3.11.7  # if Python 3.11 is not already available
 bash src/w3/setup_eval.sh --model
 export W3_DB_ROOT=/global/cfs/cdirs/m4999/team19/shared/w3-router-pilot-1k
 export W3_DATA=/global/cfs/cdirs/m4999/team19/ap2568/dbkv-data/w3
@@ -40,6 +45,8 @@ salloc -A m4999_g -q interactive -C 'gpu&hbm40g' -N1 -n1 -c128 \
   srun -N1 -n1 -c128 --gpus-per-node=4 --cpu-bind=none \
   python3.11 src/w3/eval.py run preformat
 ```
+
+For a 1,000-task profile, the runner uses the full seed-0 stream when available and falls back to the [bundled first 1,000 records](artifacts/w3-repeat-and-fewshot/published/pilot-original.jsonl.gz) otherwise. Set `W3_STREAM` to select an input explicitly. The expanded profiles use the bundled 3,000-task streams by default.
 
 New evaluations let all scheduled tasks finish. Older five-shot and baseline runs used a three-minute drain deadline; their archived latency distributions exclude canceled tasks.
 
@@ -63,14 +70,18 @@ python3.11 src/w3/export_december_runs.py ./my-results "$SCRATCH/w3-router/trace
 
 | Profiles | Preparation |
 |---|---|
-| `gold100` | Prepare the first 100 verified entries once with `sbatch src/w3/prepare_gold.sbatch` after exporting `W3_CODE="$PWD/src/w3"`, `W3_DB_ROOT` and `W3_DATA`. |
+| `gold100` | Prepare the first 100 verified entries using the exact stream and database copies you will run against. See [gold-reference preparation](src/w3/REPRODUCE.md#prepare-gold-references). |
 | `five-*`, `three-canonical`, `admission`, `substitution`, reasoning three-shot | The teacher bank and ranking plans are in Git. The shared launcher generates admission layouts with the live model tokenizer before timed arrivals. |
 | `qwen14*`, `granite-*` | Set `W3_14B_MODEL_PATH` or `W3_GRANITE_MODEL_PATH` to the matching local checkpoint. Request four 80 GB A100s for 14B (`gpu&hbm80g`). Granite's measured runs used 40 GB GPUs and some reached a four-hour limit. |
 | `qwen8-r2/r4/r8`, `qwen14-r2/r4/r8` | The runner decompresses the selected checked-in 3,000-task stream and matching example plan. All variants reuse the same three databases. The 14B 8× profile has no published measurement. |
 | `q4-routing`, `q4-all` | The CPU model defaults to the team Q4 directory. Set `W3_Q4_DIR` for another location. The all-Q4 profile uses the published Q4 rankings for demonstrations. [Model hashes and inputs](artifacts/w3-all-q4/README.md) |
 | `mixed`, `split` | Restore the public prefix layout files from the serving archive. Set `W3_QWEN_PUBLIC_LAYOUTS`; mixed also needs `W3_GRANITE_PUBLIC_LAYOUTS` and `W3_GRANITE_MODEL_PATH`. Split needs the matching NIXL package in the vLLM environment. [Serving archive](artifacts/w3-december-repeat/README.md) |
 
-Use `W3_RUNTIME_ENV` for a previously prepared vLLM environment and `W3_ROUTER_HOME` for the CPU environment and encoder metadata. See the [installation and historical replay guide](src/w3/REPRODUCE.md) for database creation, exact frozen code versions and offline analysis. The profile runner uses the maintained source. Frozen runtimes preserve the implementation that produced each published trace.
+Use `W3_RUNTIME_ENV` for a previously prepared vLLM environment and `W3_ROUTER_HOME` for the CPU environment and encoder metadata.
+
+### Replay a published W3 run
+
+Use the [published-run launcher and runtime archives](artifacts/w3-repeat-and-fewshot/published/README.md) for the early runs. The [December campaign guides](src/w3/REPRODUCE.md#december-campaign-replay-guides) cover the later model, workload, serving and all-Q4 runs. These replays use the archived settings, model snapshots and launch code. The [historical analysis guide](src/w3/REPRODUCE.md#rebuild-the-historical-w3-analyses) also records where to retrieve the original analysis and plotting scripts.
 
 ## How the components work together
 
@@ -87,4 +98,4 @@ Use `W3_RUNTIME_ENV` for a previously prepared vLLM environment and `W3_ROUTER_H
 
 - [src/w3/](src/w3/) contains shared setup, encoders, serving, broker, workload and analysis code. [experiments/w3/profiles.toml](experiments/w3/profiles.toml) defines the common settings once. Each named experiment lists its parent, changed settings and the published run ID.
 - [artifacts/](artifacts/) contains evidence, reports, workload manifests and frozen launch sources. The [results guide](artifacts/w3-task-outcomes/README.md) locates the larger raw archives on team storage.
-- [docs/postgres.md](docs/postgres.md) documents the PostgreSQL/Redis broker, BenchBase workloads and earlier cache-policy questions. Those experiments use the existing `sysml` CLI.
+- [docs/postgres.md](docs/postgres.md) documents how to run the earlier RQ2/RQ3 PostgreSQL/Redis cache-policy experiments with the `sysml` CLI. Their [results, logs and replay audit](artifacts/low-concurrency-20261104/) are bundled.

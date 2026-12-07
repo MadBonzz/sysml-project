@@ -64,6 +64,22 @@ done
 
 Wait for all CPU jobs to finish successfully before starting the GPU experiments. If team CFS is unavailable, follow the [pinned upstream W3 build and brief-generation instructions](https://github.com/KilroyHere/dbkv/blob/b66e34a024f0e0a383273d7f6b3f92f054c08974/docs/REPRODUCE.md#2-data). Point `W3_DATA` and `W3_STREAM` to those files. Record their checksum. Rebuilding produces a fresh workload artifact; compare it with the archived checksum before claiming an exact input replication.
 
+The maintained profile runner can use the [bundled 1,000-record pilot](../../artifacts/w3-repeat-and-fewshot/published/pilot-original.jsonl.gz) with local snapshots and both schema briefs. The original historical launcher checks the full-stream checksum above.
+
+### Prepare gold references
+
+Export the same `W3_DB_ROOT` and `W3_STREAM` for preparation, preflight and the live run. If you are using the bundled pilot, decompress it to a stable path on shared scratch first.
+
+```bash
+export CPU_ACCOUNT=m4999  # replace with your NERSC CPU allocation
+export W3_CODE="$PWD/src/w3"
+export W3_STREAM="$SCRATCH/w3-router/pilot-original.jsonl"
+gzip -dc artifacts/w3-repeat-and-fewshot/published/pilot-original.jsonl.gz > "$W3_STREAM"
+sbatch -A "$CPU_ACCOUNT" src/w3/prepare_gold.sbatch
+```
+
+For the full upstream stream, set `W3_STREAM="$W3_DATA/streams/w3_mix_s0.jsonl"` and submit the same job. Once it succeeds, run `python3.11 src/w3/eval.py check gold100` before allocating GPUs. The check verifies the stream hash, the first 100 task IDs and the database stamps.
+
 ## Submit the four arms
 
 Use the same exported data paths in this shell. Submit from the deployed directory so Slurm can resolve paths consistently. Each submission gets a fresh process and private caches. Gold preparation is a CPU job that verifies the reference rows on your database instances.
@@ -100,7 +116,7 @@ python src/w3/compare_followup.py "$t/$W3_COMPARISON_JOB" "$t/${gold_job%%;*}"
 
 Queueing and tool completion can vary even with the same input order and seed.
 For paired latency use matched question IDs. For accuracy use all measured
-arrivals. The primary gold-seeding comparison uses positions 101?1,000.
+arrivals. The primary gold-seeding comparison uses positions 101–1,000.
 
 ## Rebuild the historical W3 analyses
 
