@@ -1,0 +1,30 @@
+[profiles.five-canonical]
+extends = "preformat"
+shots = 5
+run = "62469189-truncated-canonical"
+
+[profiles.five-similarity]
+extends = "five-canonical"
+order = "similarity"
+run = "62469189-truncated-similarity"
+
+[profiles.three-canonical]
+extends = "five-canonical"
+shots = 3
+drain = 0
+run = "62475218-truncated-canonical"
+
+[profiles.admission]
+extends = "three-canonical"
+policy = "admission"
+run = "62477400-truncated-canonical-admission"
+
+[profiles.substitution]
+extends = "admission"
+policy = "substitute"
+run = "62477400-truncated-canonical-substitute"
+
+[profiles.substitution-40]
+extends = "substitution"
+rate = 40
+run = "62675726-truncated-canonical-substitute"

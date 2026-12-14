@@ -1,0 +1,802 @@
+{
+  "paired100-000": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 5.604751673,
+    "turns": 1,
+    "error": null,
+    "sql": "SELECT\n    100 * SUM(CASE WHEN p.p_type LIKE 'PROMO%' THEN l.l_extendedprice * (1 - l.l_discount) ELSE 0 END)\n        / SUM(l.l_extendedprice * (1 - l.l_discount)) AS promo_revenue\nFROM lineitem AS l\nJOIN part AS p ON l.l_partkey = p.p_partkey\nWHERE l.l_shipdate >= DATE '1995-05-01'\n  AND l.l_shipdate < DATE '1995-06-01';"
+  },
+  "paired100-013": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 13.785021072,
+    "turns": 1,
+    "error": null,
+    "sql": "SELECT o.o_orderpriority, COUNT(*) AS order_count\nFROM orders AS o\nWHERE o.o_orderdate >= DATE '1995-07-01'\n  AND o.o_orderdate < DATE '1995-10-01'\n  AND EXISTS (\n    SELECT 1\n    FROM lineitem AS l\n    WHERE l.l_orderkey = o.o_orderkey\n      AND l.l_receiptdate > l.l_commitdate\n  )\nGROUP BY o.o_orderpriority\nORDER BY o.o_orderpriority;"
+  },
+  "paired100-005": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 36.283124259,
+    "turns": 2,
+    "error": null,
+    "sql": "SELECT o.o_orderkey,\n       SUM(l.l_extendedprice * (1 - l.l_discount)) AS revenue,\n       o.o_orderdate,\n       o.o_shippriority\nFROM orders AS o\nJOIN customer AS c ON c.c_custkey = o.o_custkey\nJOIN lineitem AS l ON l.l_orderkey = o.o_orderkey\nWHERE c.c_mktsegment = 'HOUSEHOLD'\n  AND o.o_orderdate < DATE '1995-03-15'\n  AND l.l_shipdate > DATE '1995-03-15'\nGROUP BY o.o_orderkey, o.o_orderdate, o.o_shippriority\nORDER BY revenue DESC, o.o_orderdate ASC, o.o_orderkey ASC\nLIMIT 10;"
+  },
+  "paired100-004": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 50.131481766,
+    "turns": 2,
+    "error": null,
+    "sql": "WITH supplier_revenue AS (\n    SELECT l_suppkey,\n           SUM(l_extendedprice * (1 - l_discount)) AS revenue\n    FROM lineitem\n    WHERE l_shipdate >= DATE '1993-02-01'\n      AND l_shipdate < DATE '1993-05-01'\n    GROUP BY l_suppkey\n)\nSELECT s.s_suppkey, s.s_name, s.s_address, s.s_phone, r.revenue\nFROM supplier_revenue AS r\nJOIN supplier AS s ON s.s_suppkey = r.l_suppkey\nWHERE r.revenue = (SELECT MAX(revenue) FROM supplier_revenue)\nORDER BY s.s_suppkey;"
+  },
+  "paired100-028": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 32.244951871,
+    "turns": 1,
+    "error": null,
+    "sql": "SELECT\n    l_returnflag,\n    l_linestatus,\n    SUM(l_quantity) AS total_quantity,\n    SUM(l_extendedprice) AS total_base_price,\n    SUM(l_extendedprice * (1 - l_discount)) AS total_discounted_price,\n    SUM(l_extendedprice * (1 - l_discount) * (1 + l_tax)) AS total_charge_including_tax,\n    AVG(l_quantity) AS average_quantity,\n    AVG(l_extendedprice) AS average_price,\n    AVG(l_discount) AS average_discount,\n    COUNT(*) AS number_of_lines\nFROM lineitem\nWHERE l_shipdate <= DATE '1998-08-22'\nGROUP BY l_returnflag, l_linestatus\nORDER BY l_returnflag, l_linestatus;"
+  },
+  "paired100-012": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 48.738420142,
+    "turns": 2,
+    "error": null,
+    "sql": "SELECT SUM(l_extendedprice * l_discount)\nFROM lineitem\nWHERE l_shipdate >= DATE '1994-01-01'\n  AND l_shipdate < DATE '1995-01-01'\n  AND l_quantity < 25\n  AND l_discount BETWEEN 0.04 AND 0.06;"
+  },
+  "paired100-032": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 40.136684149,
+    "turns": 2,
+    "error": null,
+    "sql": "SELECT\n    d.d_year AS year,\n    i.i_brand_id AS brand_id,\n    i.i_brand AS brand,\n    SUM(s.ss_ext_sales_price) AS extended_sales\nFROM store_sales AS s\nJOIN item AS i ON i.i_item_sk = s.ss_item_sk\nJOIN date_dim AS d ON d.d_date_sk = s.ss_sold_date_sk\nWHERE i.i_manager_id = 52\n  AND d.d_year = 2002\n  AND d.d_moy = 9\nGROUP BY d.d_year, i.i_brand_id, i.i_brand\nORDER BY d.d_year ASC, extended_sales DESC, i.i_brand_id ASC\nLIMIT 100;"
+  },
+  "paired100-014": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 60.767725083,
+    "turns": 2,
+    "error": null,
+    "sql": "SELECT\n    l.l_orderkey,\n    SUM(l.l_extendedprice * (1 - l.l_discount)) AS revenue,\n    o.o_orderdate,\n    o.o_shippriority\nFROM customer c\nJOIN orders o ON c.c_custkey = o.o_custkey\nJOIN lineitem l ON o.o_orderkey = l.l_orderkey\nWHERE c.c_mktsegment = 'FURNITURE'\n  AND o.o_orderdate < DATE '1995-03-06'\n  AND l.l_shipdate > DATE '1995-03-06'\nGROUP BY l.l_orderkey, o.o_orderdate, o.o_shippriority\nORDER BY revenue DESC, o.o_orderdate\nLIMIT 10;"
+  },
+  "paired100-006": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 84.787509411,
+    "turns": 2,
+    "error": null,
+    "sql": "SELECT\n    n.n_name AS country,\n    EXTRACT(YEAR FROM o.o_orderdate) AS year,\n    SUM(l.l_extendedprice * (1 - l.l_discount) - ps.ps_supplycost * l.l_quantity) AS profit\nFROM part AS p\nJOIN lineitem AS l ON l.l_partkey = p.p_partkey\nJOIN partsupp AS ps ON ps.ps_partkey = l.l_partkey AND ps.ps_suppkey = l.l_suppkey\nJOIN orders AS o ON o.o_orderkey = l.l_orderkey\nJOIN supplier AS s ON s.s_suppkey = l.l_suppkey\nJOIN nation AS n ON n.n_nationkey = s.s_nationkey\nWHERE p.p_name LIKE '%black%'\nGROUP BY n.n_name, EXTRACT(YEAR FROM o.o_orderdate)\nORDER BY country ASC, year DESC;"
+  },
+  "paired100-034": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 51.038965612,
+    "turns": 2,
+    "error": null,
+    "sql": "SELECT SUM(l_extendedprice * l_discount) AS discount_revenue\nFROM lineitem\nWHERE l_shipdate >= DATE '1996-01-01'\n  AND l_shipdate < DATE '1997-01-01'\n  AND l_discount BETWEEN 0.07 AND 0.09\n  AND l_quantity < 24;"
+  },
+  "paired100-037": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 51.609864799,
+    "turns": 2,
+    "error": null,
+    "sql": "SELECT\n    SUM(l_quantity),\n    SUM(l_extendedprice),\n    SUM(l_extendedprice * (1 - l_discount)),\n    SUM(l_extendedprice * (1 - l_discount) * (1 + l_tax)),\n    AVG(l_quantity),\n    AVG(l_extendedprice),\n    AVG(l_discount),\n    COUNT(*)\nFROM lineitem\nWHERE l_shipdate <= DATE '1998-08-28'\nGROUP BY l_returnflag, l_linestatus\nORDER BY l_returnflag, l_linestatus;"
+  },
+  "paired100-058": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 31.567179967,
+    "turns": 1,
+    "error": null,
+    "sql": "SELECT\n    sn.n_name AS supplier_nation,\n    cn.n_name AS customer_nation,\n    EXTRACT(YEAR FROM l.l_shipdate) AS ship_year,\n    SUM(l.l_extendedprice * (1 - l.l_discount)) AS revenue\nFROM lineitem AS l\nJOIN supplier AS s ON s.s_suppkey = l.l_suppkey\nJOIN nation AS sn ON sn.n_nationkey = s.s_nationkey\nJOIN orders AS o ON o.o_orderkey = l.l_orderkey\nJOIN customer AS c ON c.c_custkey = o.o_custkey\nJOIN nation AS cn ON cn.n_nationkey = c.c_nationkey\nWHERE l.l_shipdate >= DATE '1995-01-01'\n  AND l.l_shipdate < DATE '1997-01-01'\n  AND (\n      (sn.n_name = 'KENYA' AND cn.n_name = 'INDIA')\n      OR (sn.n_name = 'INDIA' AND cn.n_name = 'KENYA')\n  )\nGROUP BY sn.n_name, cn.n_name, EXTRACT(YEAR FROM l.l_shipdate)\nORDER BY sn.n_name, cn.n_name, EXTRACT(YEAR FROM l.l_shipdate);"
+  },
+  "paired100-025": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 74.244445952,
+    "turns": 2,
+    "error": null,
+    "sql": "SELECT COUNT(*) FROM store_sales ss\nJOIN time_dim t ON ss.ss_sold_time_sk = t.t_time_sk\nJOIN store s ON ss.ss_store_sk = s.s_store_sk\nJOIN household_demographics hd ON ss.ss_hdemo_sk = hd.hd_demo_sk\nWHERE t.t_hour = 12\n  AND t.t_minute >= 30\n  AND s.s_store_name = 'cally'\n  AND hd.hd_dep_count = 2;"
+  },
+  "paired100-031": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 75.53116483,
+    "turns": 2,
+    "error": null,
+    "sql": "SELECT\n    sn.n_name AS supp_nation,\n    cn.n_name AS cust_nation,\n    EXTRACT(YEAR FROM l.l_shipdate) AS l_year,\n    SUM(l.l_extendedprice * (1 - l.l_discount)) AS revenue\nFROM lineitem l\nJOIN supplier s ON s.s_suppkey = l.l_suppkey\nJOIN nation sn ON sn.n_nationkey = s.s_nationkey\nJOIN orders o ON o.o_orderkey = l.l_orderkey\nJOIN customer c ON c.c_custkey = o.o_custkey\nJOIN nation cn ON cn.n_nationkey = c.c_nationkey\nWHERE l.l_shipdate >= DATE '1995-01-01'\n  AND l.l_shipdate <= DATE '1996-12-31'\n  AND (\n      (sn.n_name = 'ROMANIA' AND cn.n_name = 'MOROCCO')\n      OR (sn.n_name = 'MOROCCO' AND cn.n_name = 'ROMANIA')\n  )\nGROUP BY sn.n_name, cn.n_name, EXTRACT(YEAR FROM l.l_shipdate)\nORDER BY sn.n_name, cn.n_name, EXTRACT(YEAR FROM l.l_shipdate);"
+  },
+  "paired100-070": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 45.66526533,
+    "turns": 2,
+    "error": null,
+    "sql": "SELECT o.o_orderpriority, COUNT(*) AS order_count\nFROM orders AS o\nWHERE o.o_orderdate >= DATE '1995-04-01'\n  AND o.o_orderdate < DATE '1995-07-01'\n  AND EXISTS (\n    SELECT 1\n    FROM lineitem AS l\n    WHERE l.l_orderkey = o.o_orderkey\n      AND l.l_receiptdate > l.l_commitdate\n  )\nGROUP BY o.o_orderpriority\nORDER BY o.o_orderpriority;"
+  },
+  "paired100-010": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 101.169548956,
+    "turns": 2,
+    "error": null,
+    "sql": "SELECT n.n_name AS nation,\n       EXTRACT(YEAR FROM o.o_orderdate) AS year,\n       SUM(l.l_extendedprice * (1 - l.l_discount) - ps.ps_supplycost * l.l_quantity) AS profit\nFROM part p\nJOIN lineitem l ON l.l_partkey = p.p_partkey\nJOIN partsupp ps ON ps.ps_partkey = l.l_partkey AND ps.ps_suppkey = l.l_suppkey\nJOIN orders o ON o.o_orderkey = l.l_orderkey\nJOIN supplier s ON s.s_suppkey = l.l_suppkey\nJOIN nation n ON n.n_nationkey = s.s_nationkey\nWHERE lower(p.p_name) LIKE '%almond%'\nGROUP BY n.n_name, EXTRACT(YEAR FROM o.o_orderdate)\nORDER BY n.n_name ASC, EXTRACT(YEAR FROM o.o_orderdate) DESC;"
+  },
+  "paired100-062": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 58.380901683,
+    "turns": 2,
+    "error": null,
+    "sql": "SELECT\n    n.n_name AS nation,\n    EXTRACT(YEAR FROM o.o_orderdate) AS o_year,\n    SUM(l.l_extendedprice * (1 - l.l_discount) - ps.ps_supplycost * l.l_quantity) AS sum_profit\nFROM part AS p\nJOIN lineitem AS l ON l.l_partkey = p.p_partkey\nJOIN partsupp AS ps ON ps.ps_partkey = l.l_partkey AND ps.ps_suppkey = l.l_suppkey\nJOIN supplier AS s ON s.s_suppkey = l.l_suppkey\nJOIN orders AS o ON o.o_orderkey = l.l_orderkey\nJOIN nation AS n ON n.n_nationkey = s.s_nationkey\nWHERE p.p_name LIKE '%drab%'\nGROUP BY n.n_name, EXTRACT(YEAR FROM o.o_orderdate)\nORDER BY n.n_name ASC, EXTRACT(YEAR FROM o.o_orderdate) DESC;"
+  },
+  "paired100-022": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 96.818484924,
+    "turns": 2,
+    "error": null,
+    "sql": "WITH prefix_customers AS (\n    SELECT c_custkey, LEFT(c_phone,2) AS phone_prefix, c_acctbal\n    FROM customer\n    WHERE LEFT(c_phone,2) IN ('28','10','11','33','23','13','32')\n)\nSELECT pc.phone_prefix,\n       COUNT(*) AS customer_count,\n       SUM(pc.c_acctbal) AS total_balance\nFROM prefix_customers pc\nWHERE pc.c_acctbal > (\n    SELECT AVG(c_acctbal)\n    FROM prefix_customers\n    WHERE c_acctbal > 0\n)\nAND NOT EXISTS (\n    SELECT 1 FROM orders o WHERE o.o_custkey = pc.c_custkey\n)\nGROUP BY pc.phone_prefix\nORDER BY pc.phone_prefix;"
+  },
+  "paired100-085": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 32.239088376,
+    "turns": 1,
+    "error": null,
+    "sql": "SELECT\n    100 * SUM(CASE WHEN p.p_type LIKE 'PROMO%'\n                   THEN l.l_extendedprice * (1 - l.l_discount)\n                   ELSE 0 END)\n        / SUM(l.l_extendedprice * (1 - l.l_discount)) AS promo_revenue_percent\nFROM lineitem AS l\nJOIN part AS p ON l.l_partkey = p.p_partkey\nWHERE l.l_shipdate BETWEEN DATE '1993-06-01' AND DATE '1993-06-30';"
+  },
+  "paired100-039": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 81.154773478,
+    "turns": 2,
+    "error": null,
+    "sql": "WITH supplier_revenue AS (\n    SELECT l_suppkey,\n           SUM(l_extendedprice * (1 - l_discount)) AS revenue\n    FROM lineitem\n    WHERE l_shipdate >= DATE '1997-09-01'\n      AND l_shipdate < DATE '1997-12-01'\n    GROUP BY l_suppkey\n)\nSELECT s.s_suppkey, s.s_name, s.s_address, s.s_phone, r.revenue\nFROM supplier_revenue AS r\nJOIN supplier AS s ON s.s_suppkey = r.l_suppkey\nWHERE r.revenue = (SELECT MAX(revenue) FROM supplier_revenue)\nORDER BY s.s_suppkey;"
+  },
+  "paired100-098": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 15.2559309,
+    "turns": 1,
+    "error": null,
+    "sql": "SELECT\n    100 * SUM(CASE WHEN p.p_type LIKE 'PROMO%'\n                   THEN l.l_extendedprice * (1 - l.l_discount)\n                   ELSE 0 END)\n        / SUM(l.l_extendedprice * (1 - l.l_discount)) AS promo_revenue\nFROM lineitem AS l\nJOIN part AS p ON l.l_partkey = p.p_partkey\nWHERE l.l_shipdate >= DATE '1995-09-01'\n  AND l.l_shipdate < DATE '1995-10-01';"
+  },
+  "paired100-065": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 69.304700455,
+    "turns": 2,
+    "error": null,
+    "sql": "SELECT o.o_orderpriority, COUNT(*) AS order_count\nFROM orders AS o\nWHERE o.o_orderdate >= DATE '1993-09-01'\n  AND o.o_orderdate < DATE '1993-12-01'\n  AND EXISTS (\n    SELECT 1\n    FROM lineitem AS l\n    WHERE l.l_orderkey = o.o_orderkey\n      AND l.l_receiptdate > l.l_commitdate\n  )\nGROUP BY o.o_orderpriority\nORDER BY o.o_orderpriority;"
+  },
+  "paired100-040": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 88.053555774,
+    "turns": 2,
+    "error": null,
+    "sql": "SELECT\n    sn.n_name AS supp_nation,\n    cn.n_name AS cust_nation,\n    EXTRACT(YEAR FROM l.l_shipdate) AS l_year,\n    SUM(l.l_extendedprice * (1 - l.l_discount)) AS revenue\nFROM lineitem l\nJOIN supplier s ON s.s_suppkey = l.l_suppkey\nJOIN nation sn ON sn.n_nationkey = s.s_nationkey\nJOIN orders o ON o.o_orderkey = l.l_orderkey\nJOIN customer c ON c.c_custkey = o.o_custkey\nJOIN nation cn ON cn.n_nationkey = c.c_nationkey\nWHERE l.l_shipdate >= DATE '1995-01-01'\n  AND l.l_shipdate <= DATE '1996-12-31'\n  AND (\n      (sn.n_name = 'IRAQ' AND cn.n_name = 'SAUDI ARABIA')\n      OR (sn.n_name = 'SAUDI ARABIA' AND cn.n_name = 'IRAQ')\n  )\nGROUP BY sn.n_name, cn.n_name, EXTRACT(YEAR FROM l.l_shipdate)\nORDER BY sn.n_name, cn.n_name, EXTRACT(YEAR FROM l.l_shipdate);"
+  },
+  "paired100-079": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 57.852144711,
+    "turns": 2,
+    "error": null,
+    "sql": "SELECT\n    sn.n_name AS supplier_nation,\n    cn.n_name AS customer_nation,\n    DATE_PART('year', l.l_shipdate) AS ship_year,\n    SUM(l.l_extendedprice * (1 - l.l_discount)) AS discounted_revenue\nFROM lineitem l\nJOIN orders o ON o.o_orderkey = l.l_orderkey\nJOIN customer c ON c.c_custkey = o.o_custkey\nJOIN nation cn ON cn.n_nationkey = c.c_nationkey\nJOIN supplier s ON s.s_suppkey = l.l_suppkey\nJOIN nation sn ON sn.n_nationkey = s.s_nationkey\nWHERE l.l_shipdate >= DATE '1995-01-01'\n  AND l.l_shipdate < DATE '1997-01-01'\n  AND ((sn.n_name = 'ROMANIA' AND cn.n_name = 'MOZAMBIQUE')\n       OR (sn.n_name = 'MOZAMBIQUE' AND cn.n_name = 'ROMANIA'))\nGROUP BY sn.n_name, cn.n_name, DATE_PART('year', l.l_shipdate)\nORDER BY sn.n_name, cn.n_name, ship_year;"
+  },
+  "paired100-097": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 34.879479657,
+    "turns": 2,
+    "error": null,
+    "sql": "SELECT\n    l.l_orderkey,\n    SUM(l.l_extendedprice * (1 - l.l_discount)) AS revenue,\n    o.o_orderdate,\n    o.o_shippriority\nFROM customer c\nJOIN orders o ON o.o_custkey = c.c_custkey\nJOIN lineitem l ON l.l_orderkey = o.o_orderkey\nWHERE c.c_mktsegment = 'AUTOMOBILE'\n  AND o.o_orderdate < DATE '1995-03-11'\n  AND l.l_shipdate > DATE '1995-03-11'\nGROUP BY l.l_orderkey, o.o_orderdate, o.o_shippriority\nORDER BY revenue DESC, o.o_orderdate\nLIMIT 10;"
+  },
+  "paired100-020": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 132.659842798,
+    "turns": 2,
+    "error": null,
+    "sql": "WITH returned_lines AS (\n  SELECT c.c_custkey,\n         SUM(l.l_extendedprice * (1 - l.l_discount)) AS returned_amount\n  FROM lineitem l\n  JOIN orders o ON o.o_orderkey = l.l_orderkey\n  JOIN customer c ON c.c_custkey = o.o_custkey\n  WHERE l.l_returnflag = 'R'\n    AND o.o_orderdate >= DATE '1993-09-01'\n    AND o.o_orderdate < DATE '1993-12-01'\n  GROUP BY c.c_custkey\n)\nSELECT c.c_custkey,\n       c.c_name,\n       c.c_acctbal,\n       n.n_name AS nation,\n       c.c_address,\n       c.c_phone,\n       c.c_comment,\n       rl.returned_amount\nFROM returned_lines rl\nJOIN customer c ON c.c_custkey = rl.c_custkey\nJOIN nation n ON n.n_nationkey = c.c_nationkey\nORDER BY rl.returned_amount DESC\nLIMIT 20;"
+  },
+  "paired100-054": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 107.024426273,
+    "turns": 2,
+    "error": null,
+    "sql": "SELECT SUM(l_extendedprice * l_discount)\nFROM lineitem\nWHERE l_shipdate >= DATE '1997-01-01'\n  AND l_shipdate < DATE '1998-01-01'\n  AND l_discount BETWEEN 0.08 AND 0.10\n  AND l_quantity < 24;"
+  },
+  "paired100-082": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 82.56067324,
+    "turns": 2,
+    "error": null,
+    "sql": "SELECT SUM(l_extendedprice * l_discount) FROM lineitem\nWHERE l_shipdate >= DATE '1996-01-01'\n  AND l_shipdate < DATE '1997-01-01'\n  AND l_quantity < 25\n  AND l_discount BETWEEN 0.06 AND 0.08;"
+  },
+  "paired100-003": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 189.045556515,
+    "turns": 6,
+    "error": null,
+    "sql": "WITH filtered AS (\n  SELECT l_shipmode, o_orderpriority,\n         CASE\n           WHEN CAST(SUBSTR(o_orderpriority, 1, INSTR(o_orderpriority, '-') - 1) AS INTEGER) <= 2 THEN 'high'\n           ELSE 'low'\n         END AS priority_category\n  FROM lineitem\n  JOIN orders ON orders.o_orderkey = lineitem.l_orderkey\n  WHERE l_receiptdate BETWEEN DATE '1996-01-01' AND DATE '1996-12-31'\n    AND l_shipdate < l_commitdate\n    AND l_receiptdate > l_commitdate\n    AND l_shipmode IN ('AIR', 'MAIL')\n)\nSELECT\n  l_shipmode AS mode,\n  priority_category,\n  COUNT(*) AS line_count\nFROM filtered\nGROUP BY l_shipmode, priority_category\nORDER BY l_shipmode, priority_category;"
+  },
+  "paired100-099": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 74.346009996,
+    "turns": 3,
+    "error": null,
+    "sql": "SELECT\n    l_returnflag,\n    l_linestatus,\n    SUM(l_quantity) AS total_quantity,\n    SUM(l_extendedprice) AS total_base_price,\n    SUM(l_extendedprice * (1 - l_discount)) AS total_discounted_price,\n    SUM(l_extendedprice * (1 - l_discount) * (1 + l_tax)) AS total_charge_including_tax,\n    AVG(l_quantity) AS average_quantity,\n    AVG(l_extendedprice) AS average_price,\n    AVG(l_discount) AS average_discount,\n    COUNT(*) AS line_items\nFROM lineitem\nWHERE l_shipdate <= DATE '1998-08-26'\nGROUP BY l_returnflag, l_linestatus\nORDER BY l_returnflag, l_linestatus;"
+  },
+  "paired100-017": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 167.322338737,
+    "turns": 4,
+    "error": null,
+    "sql": "WITH middle_east_nations AS (\n    SELECT n.n_nationkey, n.n_name\n    FROM nation n\n    JOIN region r ON r.r_regionkey = n.n_regionkey\n    WHERE r.r_name = 'MIDDLE EAST'\n),\nmiddle_east_suppliers AS (\n    SELECT s.s_suppkey, s.s_name, s.s_address, s.s_phone, s.s_acctbal, s.s_comment, n.n_name AS nation_name\n    FROM supplier s\n    JOIN middle_east_nations n ON n.n_nationkey = s.s_nationkey\n),\ncopper_parts AS (\n    SELECT p.p_partkey, p.p_type, p.p_size, p.p_mfgr\n    FROM part p\n    WHERE p.p_size = 13\n      AND LOWER(p.p_type) LIKE '%copper%'\n),\nregion_ps AS (\n    SELECT ps.ps_partkey, ps.ps_suppkey, ps.ps_supplycost\n    FROM partsupp ps\n    JOIN middle_east_suppliers mes ON mes.s_suppkey = ps.ps_suppkey\n    JOIN copper_parts cp ON cp.p_partkey = ps.ps_partkey\n),\nmin_cost AS (\n    SELECT cp.p_partkey, MIN(ps.ps_supplycost) AS min_cost\n    FROM copper_parts cp\n    JOIN region_ps ps ON ps.ps_partkey = cp.p_partkey\n    GROUP BY cp.p_partkey\n)\nSELECT\n    mes.s_acctbal,\n    mes.s_name,\n    mes.nation_name AS nation,\n    cp.p_partkey,\n    cp.p_mfgr,\n    mes.s_address,\n    mes.s_phone,\n    mes.s_comment\nFROM region_ps ps\nJOIN min_cost mc ON mc.p_partkey = ps.ps_partkey AND mc.min_cost = ps.ps_supplycost\nJOIN copper_parts cp ON cp.p_partkey = ps.ps_partkey\nJOIN middle_east_suppliers mes ON mes.s_suppkey = ps.ps_suppkey\nORDER BY mes.s_acctbal DESC, mes.nation_name, mes.s_name, cp.p_partkey\nLIMIT 100;"
+  },
+  "paired100-018": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 167.120215298,
+    "turns": 2,
+    "error": null,
+    "sql": "WITH unified_net AS (\n    SELECT d.d_year,\n           i.i_brand_id,\n           i.i_class_id,\n           i.i_category_id,\n           i.i_manufact_id,\n           cs.cs_quantity - COALESCE(cr.cr_return_quantity, 0) AS net_qty,\n           cs.cs_ext_sales_price - COALESCE(cr.cr_return_amount, 0) AS net_amt\n    FROM catalog_sales cs\n    JOIN date_dim d ON d.d_date_sk = cs.cs_sold_date_sk\n    JOIN item i ON i.i_item_sk = cs.cs_item_sk\n    LEFT JOIN catalog_returns cr\n        ON cr.cr_order_number = cs.cs_order_number\n        AND cr.cr_item_sk = cs.cs_item_sk\n    WHERE i.i_category = 'Sports' AND d.d_year IN (1999, 2000)\n\n    UNION ALL\n\n    SELECT d.d_year,\n           i.i_brand_id,\n           i.i_class_id,\n           i.i_category_id,\n           i.i_manufact_id,\n           ss.ss_quantity - COALESCE(sr.sr_return_quantity, 0) AS net_qty,\n           ss.ss_ext_sales_price - COALESCE(sr.sr_return_amt, 0) AS net_amt\n    FROM store_sales ss\n    JOIN date_dim d ON d.d_date_sk = ss.ss_sold_date_sk\n    JOIN item i ON i.i_item_sk = ss.ss_item_sk\n    LEFT JOIN store_returns sr\n        ON sr.sr_ticket_number = ss.ss_ticket_number\n        AND sr.sr_item_sk = ss.ss_item_sk\n    WHERE i.i_category = 'Sports' AND d.d_year IN (1999, 2000)\n\n    UNION ALL\n\n    SELECT d.d_year,\n           i.i_brand_id,\n           i.i_class_id,\n           i.i_category_id,\n           i.i_manufact_id,\n           ws.ws_quantity - COALESCE(wr.wr_return_quantity, 0) AS net_qty,\n           ws.ws_ext_sales_price - COALESCE(wr.wr_return_amt, 0) AS net_amt\n    FROM web_sales ws\n    JOIN date_dim d ON d.d_date_sk = ws.ws_sold_date_sk\n    JOIN item i ON i.i_item_sk = ws.ws_item_sk\n    LEFT JOIN web_returns wr\n        ON wr.wr_order_number = ws.ws_order_number\n        AND wr.wr_item_sk = ws.ws_item_sk\n    WHERE i.i_category = 'Sports' AND d.d_year IN (1999, 2000)\n),\nagg AS (\n    SELECT d_year,\n           i_brand_id,\n           i_class_id,\n           i_category_id,\n           i_manufact_id,\n           SUM(net_qty) AS net_units,\n           SUM(net_amt) AS net_sales_amt\n    FROM unified_net\n    GROUP BY d_year, i_brand_id, i_class_id, i_category_id, i_manufact_id\n)\nSELECT p.d_year AS prev_year,\n       c.d_year AS year_,\n       c.i_brand_id,\n       c.i_class_id,\n       c.i_category_id,\n       c.i_manufact_id,\n       p.net_units AS prev_yr_cnt,\n       c.net_units AS curr_yr_cnt,\n       c.net_units - p.net_units AS sales_cnt_diff,\n       c.net_sales_amt - p.net_sales_amt AS sales_amt_diff\nFROM agg c\nJOIN agg p\n  ON c.i_brand_id = p.i_brand_id\n AND c.i_class_id = p.i_class_id\n AND c.i_category_id = p.i_category_id\n AND c.i_manufact_id = p.i_manufact_id\nWHERE c.d_year = 2000\n  AND p.d_year = 1999\n  AND c.net_units < 0.9 * p.net_units\nORDER BY (p.net_units - c.net_units) DESC, (p.net_sales_amt - c.net_sales_amt) DESC\nLIMIT 100;"
+  },
+  "paired100-050": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 150.257841889,
+    "turns": 2,
+    "error": null,
+    "sql": "WITH filtered AS (\n    SELECT ss_list_price, ss_quantity\n    FROM store_sales\n    WHERE (ss_list_price BETWEEN 52 AND 62\n           OR ss_coupon_amt BETWEEN 12200 AND 13200\n           OR ss_wholesale_cost BETWEEN 21 AND 41)\n),\nbanded AS (\n    SELECT ss_list_price, ss_quantity,\n           CASE\n               WHEN ss_quantity BETWEEN 0 AND 5 THEN 1\n               WHEN ss_quantity BETWEEN 6 AND 10 THEN 2\n               WHEN ss_quantity BETWEEN 11 AND 15 THEN 3\n               WHEN ss_quantity BETWEEN 16 AND 20 THEN 4\n               WHEN ss_quantity BETWEEN 21 AND 25 THEN 5\n               WHEN ss_quantity BETWEEN 26 AND 30 THEN 6\n           END AS band\n    FROM filtered\n    WHERE ss_quantity BETWEEN 0 AND 30\n),\nagg AS (\n    SELECT band,\n           AVG(ss_list_price) AS avg_lp,\n           COUNT(ss_list_price) AS cnt_lp,\n           COUNT(DISTINCT ss_list_price) AS cntd_lp\n    FROM banded\n    GROUP BY band\n)\nSELECT\n    MAX(CASE WHEN band = 1 THEN avg_lp END) AS B1_LP,\n    MAX(CASE WHEN band = 1 THEN cnt_lp END) AS B1_CNT,\n    MAX(CASE WHEN band = 1 THEN cntd_lp END) AS B1_CNTD,\n    MAX(CASE WHEN band = 2 THEN avg_lp END) AS B2_LP,\n    MAX(CASE WHEN band = 2 THEN cnt_lp END) AS B2_CNT,\n    MAX(CASE WHEN band = 2 THEN cntd_lp END) AS B2_CNTD,\n    MAX(CASE WHEN band = 3 THEN avg_lp END) AS B3_LP,\n    MAX(CASE WHEN band = 3 THEN cnt_lp END) AS B3_CNT,\n    MAX(CASE WHEN band = 3 THEN cntd_lp END) AS B3_CNTD,\n    MAX(CASE WHEN band = 4 THEN avg_lp END) AS B4_LP,\n    MAX(CASE WHEN band = 4 THEN cnt_lp END) AS B4_CNT,\n    MAX(CASE WHEN band = 4 THEN cntd_lp END) AS B4_CNTD,\n    MAX(CASE WHEN band = 5 THEN avg_lp END) AS B5_LP,\n    MAX(CASE WHEN band = 5 THEN cnt_lp END) AS B5_CNT,\n    MAX(CASE WHEN band = 5 THEN cntd_lp END) AS B5_CNTD,\n    MAX(CASE WHEN band = 6 THEN avg_lp END) AS B6_LP,\n    MAX(CASE WHEN band = 6 THEN cnt_lp END) AS B6_CNT,\n    MAX(CASE WHEN band = 6 THEN cntd_lp END) AS B6_CNTD\nFROM agg;"
+  },
+  "paired100-008": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 214.931839532,
+    "turns": 3,
+    "error": null,
+    "sql": "WITH weeks AS (\n    SELECT d_week_seq\n    FROM date_dim\n    WHERE d_date IN (DATE '2000-02-20', DATE '1999-10-15', DATE '1998-09-17')\n),\nsr AS (\n    SELECT i.i_item_id AS item_id, SUM(r.sr_return_quantity) AS store_qty\n    FROM store_returns r\n    JOIN date_dim d ON d.d_date_sk = r.sr_returned_date_sk\n    JOIN weeks w ON w.d_week_seq = d.d_week_seq\n    JOIN item i ON i.i_item_sk = r.sr_item_sk\n    GROUP BY i.i_item_id\n),\ncr AS (\n    SELECT i.i_item_id AS item_id, SUM(r.cr_return_quantity) AS catalog_qty\n    FROM catalog_returns r\n    JOIN date_dim d ON d.d_date_sk = r.cr_returned_date_sk\n    JOIN weeks w ON w.d_week_seq = d.d_week_seq\n    JOIN item i ON i.i_item_sk = r.cr_item_sk\n    GROUP BY i.i_item_id\n),\nwr AS (\n    SELECT i.i_item_id AS item_id, SUM(r.wr_return_quantity) AS web_qty\n    FROM web_returns r\n    JOIN date_dim d ON d.d_date_sk = r.wr_returned_date_sk\n    JOIN weeks w ON w.d_week_seq = d.d_week_seq\n    JOIN item i ON i.i_item_sk = r.wr_item_sk\n    GROUP BY i.i_item_id\n),\ncombined AS (\n    SELECT s.item_id, s.store_qty, c.catalog_qty, w.web_qty\n    FROM sr s\n    JOIN cr c ON c.item_id = s.item_id\n    JOIN wr w ON w.item_id = s.item_id\n    WHERE s.store_qty > 0 AND c.catalog_qty > 0 AND w.web_qty > 0\n)\nSELECT\n    item_id,\n    store_qty,\n    store_qty / (store_qty + catalog_qty + web_qty) / 3.0 * 100 AS store_dev,\n    catalog_qty,\n    catalog_qty / (store_qty + catalog_qty + web_qty) / 3.0 * 100 AS catalog_dev,\n    web_qty,\n    web_qty / (store_qty + catalog_qty + web_qty) / 3.0 * 100 AS web_dev,\n    (store_qty + catalog_qty + web_qty) / 3.0 AS avg_qty\nFROM combined\nORDER BY item_id, store_qty\nLIMIT 100;"
+  },
+  "paired100-053": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 211.501029934,
+    "turns": 4,
+    "error": null,
+    "sql": "WITH filtered_sales AS (\n    SELECT ws.ws_order_number,\n           ws.ws_warehouse_sk,\n           ws.ws_ext_ship_cost,\n           ws.ws_net_profit,\n           d.d_date AS ship_date\n    FROM web_sales ws\n    JOIN date_dim d ON d.d_date_sk = ws.ws_ship_date_sk\n    JOIN customer_address ca ON ca.ca_address_sk = ws.ws_ship_addr_sk\n    JOIN web_site wsite ON wsite.web_site_sk = ws.ws_web_site_sk\n    WHERE d.d_date BETWEEN DATE '2001-11-29' AND DATE '2002-01-28'\n      AND ca.ca_state = 'KY'\n      AND wsite.web_company_name = 'ought'\n),\nsplit_orders AS (\n    SELECT ws_order_number\n    FROM filtered_sales\n    GROUP BY ws_order_number\n    HAVING COUNT(DISTINCT ws_warehouse_sk) > 1\n),\norder_min_ship AS (\n    SELECT ws_order_number, MIN(ship_date) AS min_ship_date\n    FROM filtered_sales\n    GROUP BY ws_order_number\n),\nreturns_later AS (\n    SELECT DISTINCT wr.wr_order_number\n    FROM web_returns wr\n    JOIN date_dim rd ON rd.d_date_sk = wr.wr_returned_date_sk\n    JOIN order_min_ship oms ON oms.ws_order_number = wr.wr_order_number\n    WHERE rd.d_date > oms.min_ship_date\n),\nqualified_orders AS (\n    SELECT DISTINCT so.ws_order_number\n    FROM split_orders so\n    JOIN returns_later rl ON rl.wr_order_number = so.ws_order_number\n)\nSELECT COUNT(DISTINCT q.ws_order_number) AS order_count,\n       SUM(fs.ws_ext_ship_cost) AS total_shipping_cost,\n       SUM(fs.ws_net_profit) AS total_net_profit\nFROM filtered_sales fs\nJOIN qualified_orders q ON q.ws_order_number = fs.ws_order_number;"
+  },
+  "paired100-096": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 151.746902569,
+    "turns": 4,
+    "error": null,
+    "sql": "SELECT n.n_name AS nation,\n       EXTRACT(YEAR FROM o.o_orderdate) AS o_year,\n       SUM(l.l_extendedprice * (1 - l.l_discount) - ps.ps_supplycost * l.l_quantity) AS sum_profit\nFROM part p\nJOIN lineitem l ON p.p_partkey = l.l_partkey\nJOIN partsupp ps ON ps.ps_partkey = l.l_partkey AND ps.ps_suppkey = l.l_suppkey\nJOIN orders o ON o.o_orderkey = l.l_orderkey\nJOIN supplier s ON s.s_suppkey = l.l_suppkey\nJOIN nation n ON n.n_nationkey = s.s_nationkey\nWHERE p.p_name LIKE '%dark%'\nGROUP BY n.n_name, EXTRACT(YEAR FROM o.o_orderdate)\nORDER BY n.n_name ASC, EXTRACT(YEAR FROM o.o_orderdate) DESC;"
+  },
+  "paired100-088": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 177.513048514,
+    "turns": 7,
+    "error": null,
+    "sql": "WITH part_mean AS (\n    SELECT p_partkey, AVG(l_quantity) AS mean_qty\n    FROM lineitem\n    JOIN part ON lineitem.l_partkey = part.p_partkey\n    GROUP BY p_partkey\n),\nfiltered_lines AS (\n    SELECT li.l_extendedprice\n    FROM lineitem li\n    JOIN part_mean pm ON li.l_partkey = pm.p_partkey\n    JOIN part p ON li.l_partkey = p.p_partkey\n    WHERE li.l_quantity < 0.2 * pm.mean_qty\n      AND p.p_brand = 'Brand#51'\n      AND p.p_container = 'WRAP CAN'\n)\nSELECT SUM(l_extendedprice) / 7.0 AS total\nFROM filtered_lines;"
+  },
+  "paired100-075": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 207.881330602,
+    "turns": 5,
+    "error": null,
+    "sql": "SELECT ca.ca_zip AS zip, SUM(cs.cs_sales_price) AS total\nFROM catalog_sales cs\nJOIN customer c ON cs.cs_bill_customer_sk = c.c_customer_sk\nJOIN customer_address ca ON ca.ca_address_sk = c.c_current_addr_sk\nJOIN date_dim d ON d.d_date_sk = cs.cs_sold_date_sk\nWHERE d.d_year = 1999\n  AND d.d_qoy = 2\n  AND (\n    LEFT(ca.ca_zip, 5) IN ('85669', '86197', '88274', '83405', '86475', '85392', '85460', '80348', '81792')\n    OR ca.ca_state IN ('CA', 'WA', 'GA')\n    OR cs.cs_sales_price > 500\n  )\nGROUP BY ca.ca_zip\nORDER BY ca.ca_zip ASC NULLS FIRST\nLIMIT 100;"
+  },
+  "paired100-042": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 252.617525807,
+    "turns": 6,
+    "error": null,
+    "sql": "WITH part_means AS (\n    SELECT p_partkey, AVG(l_quantity) AS mean_q\n    FROM lineitem\n    JOIN part ON lineitem.l_partkey = part.p_partkey\n    WHERE part.p_brand = 'Brand#54' AND part.p_container = 'JUMBO DRUM'\n    GROUP BY p_partkey\n),\nfiltered_lines AS (\n    SELECT li.l_extendedprice\n    FROM lineitem li\n    JOIN part_means pm ON li.l_partkey = pm.p_partkey\n    WHERE li.l_quantity < 0.2 * pm.mean_q\n)\nSELECT SUM(l_extendedprice) / 7.0 AS total\nFROM filtered_lines;"
+  },
+  "paired100-038": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 260.954398496,
+    "turns": 9,
+    "error": null,
+    "sql": "SELECT l_shipmode,\n       SUM(CASE WHEN o_orderpriority IN ('1-URGENT', '2-HIGH') THEN 1 ELSE 0 END) AS urgent_high_lines,\n       SUM(CASE WHEN o_orderpriority NOT IN ('1-URGENT', '2-HIGH') THEN 1 ELSE 0 END) AS other_lines\nFROM lineitem l\nJOIN orders o ON l.l_orderkey = o.o_orderkey\nWHERE l.l_receiptdate BETWEEN DATE '1994-01-01' AND DATE '1994-12-31'\n  AND l.l_shipdate < l.l_commitdate\n  AND l.l_receiptdate > l.l_commitdate\n  AND l.l_shipmode IN ('MAIL', 'RAIL')\nGROUP BY l_shipmode\nORDER BY l_shipmode;"
+  },
+  "paired100-011": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 302.258811463,
+    "turns": 6,
+    "error": null,
+    "sql": "WITH multi_orders AS (\n  SELECT cs_order_number\n  FROM catalog_sales cs\n  JOIN date_dim d ON d.d_date_sk = cs.cs_ship_date_sk\n  JOIN customer_address ca ON ca.ca_address_sk = cs.cs_ship_addr_sk\n  JOIN call_center cc ON cc.cc_call_center_sk = cs.cs_call_center_sk\n  WHERE d.d_date BETWEEN DATE '2000-12-03' AND DATE '2001-02-01'\n    AND ca.ca_state = 'ME'\n    AND cc.cc_county = 'Walker County'\n  GROUP BY cs_order_number\n  HAVING COUNT(DISTINCT cs_warehouse_sk) > 1\n)\nSELECT COUNT(DISTINCT cs.cs_order_number) AS \"order count\",\n       SUM(cs.cs_ext_ship_cost) AS \"total ship cost\",\n       SUM(cs.cs_net_profit) AS \"total net profit\"\nFROM catalog_sales cs\nJOIN date_dim d ON d.d_date_sk = cs.cs_ship_date_sk\nJOIN customer_address ca ON ca.ca_address_sk = cs.cs_ship_addr_sk\nJOIN call_center cc ON cc.cc_call_center_sk = cs.cs_call_center_sk\nWHERE d.d_date BETWEEN DATE '2000-12-03' AND DATE '2001-02-01'\n  AND ca.ca_state = 'ME'\n  AND cc.cc_county = 'Walker County'\n  AND cs.cs_order_number IN (SELECT cs_order_number FROM multi_orders)\n  AND NOT EXISTS (\n        SELECT 1\n        FROM catalog_returns cr\n        WHERE cr.cr_order_number = cs.cs_order_number\n  );"
+  },
+  "paired100-064": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 265.888729282,
+    "turns": 7,
+    "error": null,
+    "sql": "SELECT SUM(l_extendedprice * (1 - l_discount)) AS discounted_revenue\nFROM lineitem l\nJOIN part p ON p.p_partkey = l.l_partkey\nWHERE l.l_shipinstruct = 'DELIVER IN PERSON'\n  AND l.l_shipmode LIKE '%AIR%'\n  AND (\n        (p.p_brand = 'Brand#45' AND p.p_container LIKE '%SM%' AND p.p_size BETWEEN 1 AND 5 AND l.l_quantity BETWEEN 1 AND 11)\n     OR (p.p_brand = 'Brand#25' AND p.p_container LIKE '%MED%' AND p.p_size BETWEEN 1 AND 10 AND l.l_quantity BETWEEN 16 AND 26)\n     OR (p.p_brand = 'Brand#15' AND p.p_container LIKE '%LG%' AND p.p_size BETWEEN 1 AND 15 AND l.l_quantity BETWEEN 21 AND 31)\n  );"
+  },
+  "paired100-021": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 304.970441013,
+    "turns": 7,
+    "error": null,
+    "sql": "WITH part_stats AS (\n  SELECT p_partkey, AVG(l_quantity) AS avg_qty\n  FROM lineitem\n  JOIN part ON part.p_partkey = lineitem.l_partkey\n  WHERE part.p_brand = 'Brand#52' AND part.p_container = 'WRAP BAG'\n  GROUP BY p_partkey\n),\nsmall_lines AS (\n  SELECT li.l_partkey, li.l_quantity, li.l_extendedprice, o.o_orderdate\n  FROM lineitem li\n  JOIN part p ON p.p_partkey = li.l_partkey\n  JOIN part_stats ps ON ps.p_partkey = p.p_partkey\n  JOIN orders o ON o.o_orderkey = li.l_orderkey\n  WHERE p.p_brand = 'Brand#52' AND p.p_container = 'WRAP BAG'\n    AND li.l_quantity < (ps.avg_qty / 5)\n)\nSELECT EXTRACT(YEAR FROM o_orderdate) AS year,\n       SUM(l_extendedprice) / 7.0 AS yearly_revenue\nFROM small_lines\nGROUP BY year\nORDER BY year;"
+  },
+  "paired100-045": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 293.16249722,
+    "turns": 3,
+    "error": null,
+    "sql": "WITH sales AS (\n  SELECT\n    i.i_brand_id AS brand_id,\n    i.i_brand AS brand,\n    t.t_hour AS hour,\n    t.t_minute AS minute,\n    s.ss_ext_sales_price AS ext_sales_price\n  FROM store_sales s\n  JOIN item i ON i.i_item_sk = s.ss_item_sk\n  JOIN date_dim d ON d.d_date_sk = s.ss_sold_date_sk\n  JOIN time_dim t ON t.t_time_sk = s.ss_sold_time_sk\n  WHERE d.d_year = 2000 AND d.d_moy = 7\n    AND t.t_meal_time IN ('breakfast', 'dinner')\n    AND i.i_manager_id = 70\n  UNION ALL\n  SELECT\n    i.i_brand_id AS brand_id,\n    i.i_brand AS brand,\n    t.t_hour AS hour,\n    t.t_minute AS minute,\n    cs.cs_ext_sales_price AS ext_sales_price\n  FROM catalog_sales cs\n  JOIN item i ON i.i_item_sk = cs.cs_item_sk\n  JOIN date_dim d ON d.d_date_sk = cs.cs_sold_date_sk\n  JOIN time_dim t ON t.t_time_sk = cs.cs_sold_time_sk\n  WHERE d.d_year = 2000 AND d.d_moy = 7\n    AND t.t_meal_time IN ('breakfast', 'dinner')\n    AND i.i_manager_id = 70\n  UNION ALL\n  SELECT\n    i.i_brand_id AS brand_id,\n    i.i_brand AS brand,\n    t.t_hour AS hour,\n    t.t_minute AS minute,\n    ws.ws_ext_sales_price AS ext_sales_price\n  FROM web_sales ws\n  JOIN item i ON i.i_item_sk = ws.ws_item_sk\n  JOIN date_dim d ON d.d_date_sk = ws.ws_sold_date_sk\n  JOIN time_dim t ON t.t_time_sk = ws.ws_sold_time_sk\n  WHERE d.d_year = 2000 AND d.d_moy = 7\n    AND t.t_meal_time IN ('breakfast', 'dinner')\n    AND i.i_manager_id = 70\n)\nSELECT\n  brand_id,\n  brand,\n  hour,\n  minute,\n  SUM(ext_sales_price) AS ext_price\nFROM sales\nGROUP BY brand_id, brand, hour, minute\nORDER BY ext_price DESC, brand_id ASC, hour ASC, minute ASC;"
+  },
+  "paired100-024": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 317.865661705,
+    "turns": 3,
+    "error": null,
+    "sql": "WITH inv_filtered AS (\n    SELECT i.i_item_id, w.w_warehouse_name, inv.inv_quantity_on_hand,\n           d.d_date\n    FROM inventory AS inv\n    JOIN date_dim AS d ON d.d_date_sk = inv.inv_date_sk\n    JOIN warehouse AS w ON w.w_warehouse_sk = inv.inv_warehouse_sk\n    JOIN item AS i ON i.i_item_sk = inv.inv_item_sk\n    WHERE d.d_date BETWEEN DATE '1999-07-09' AND DATE '1999-09-07'\n      AND i.i_current_price BETWEEN 0.99 AND 1.49\n),\nagg AS (\n    SELECT i_item_id, w_warehouse_name,\n           SUM(CASE WHEN d_date < DATE '1999-08-08' THEN inv_quantity_on_hand ELSE 0 END) AS before_qty,\n           SUM(CASE WHEN d_date >= DATE '1999-08-08' THEN inv_quantity_on_hand ELSE 0 END) AS after_qty\n    FROM inv_filtered\n    GROUP BY i_item_id, w_warehouse_name\n),\nfinal AS (\n    SELECT w_warehouse_name, i_item_id,\n           before_qty, after_qty,\n           after_qty / NULLIF(before_qty, 0) AS ratio\n    FROM agg\n    WHERE before_qty > 0\n      AND after_qty / NULLIF(before_qty, 0) BETWEEN 0.667 AND 1.5\n)\nSELECT w_warehouse_name, i_item_id, before_qty, after_qty\nFROM final\nORDER BY w_warehouse_name, i_item_id\nLIMIT 100;"
+  },
+  "paired100-023": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 324.462535903,
+    "turns": 3,
+    "error": null,
+    "sql": "WITH cr AS (\n  SELECT cr.cr_net_loss,\n         cc.cc_call_center_id AS cc_call_center_id,\n         cc.cc_name AS cc_name,\n         cc.cc_manager AS cc_manager,\n         cd.cd_marital_status AS cd_marital_status,\n         cd.cd_education_status AS cd_education_status,\n         ca.ca_gmt_offset AS ca_gmt_offset,\n         hd.hd_buy_potential AS hd_buy_potential\n  FROM catalog_returns cr\n  JOIN call_center cc ON cc.cc_call_center_sk = cr.cr_call_center_sk\n  JOIN date_dim d ON d.d_date_sk = cr.cr_returned_date_sk\n  JOIN customer c ON c.c_customer_sk = cr.cr_returning_customer_sk\n  JOIN customer_address ca ON ca.ca_address_sk = cr.cr_returning_addr_sk\n  JOIN customer_demographics cd ON cd.cd_demo_sk = cr.cr_returning_cdemo_sk\n  JOIN household_demographics hd ON hd.hd_demo_sk = cr.cr_returning_hdemo_sk\n  WHERE d.d_year = 1998 AND d.d_moy = 7\n    AND ca.ca_gmt_offset = -7\n    AND ( (cd.cd_marital_status = 'M' AND cd.cd_education_status = 'Unknown')\n          OR (cd.cd_marital_status = 'W' AND cd.cd_education_status = 'Advanced Degree') )\n    AND hd.hd_buy_potential LIKE 'Unknown%'\n)\nSELECT cr.cc_call_center_id,\n       cr.cc_name,\n       cr.cc_manager,\n       SUM(cr.cr_net_loss) AS sum_cr_net_loss\nFROM cr\nGROUP BY cr.cc_call_center_id, cr.cc_name, cr.cc_manager, cr.cd_marital_status, cr.cd_education_status\nORDER BY sum_cr_net_loss DESC;"
+  },
+  "paired100-069": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 290.476577936,
+    "turns": 3,
+    "error": null,
+    "sql": "WITH prefix_customers AS (\n    SELECT c_custkey, LEFT(c_phone, 2) AS phone_prefix, c_acctbal\n    FROM customer\n    WHERE LEFT(c_phone, 2) IN ('12', '26', '22', '31', '34', '25', '19')\n)\nSELECT pc.phone_prefix,\n       COUNT(*) AS customer_count,\n       SUM(pc.c_acctbal) AS total_balance\nFROM prefix_customers pc\nWHERE pc.c_acctbal > (\n    SELECT AVG(c_acctbal)\n    FROM prefix_customers\n    WHERE c_acctbal > 0\n)\n  AND NOT EXISTS (\n    SELECT 1\n    FROM orders o\n    WHERE o.o_custkey = pc.c_custkey\n  )\nGROUP BY pc.phone_prefix\nORDER BY pc.phone_prefix;"
+  },
+  "paired100-066": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 295.096872809,
+    "turns": 15,
+    "error": null,
+    "sql": "SELECT\n  'UNITED STATES' AS country,\n  EXTRACT(YEAR FROM o.o_orderdate) AS year,\n  SUM(CASE WHEN ns.n_name = 'UNITED STATES' THEN l.l_extendedprice * (1 - l.l_discount) ELSE 0 END) /\n  NULLIF(SUM(l.l_extendedprice * (1 - l.l_discount)), 0) AS share\nFROM lineitem l\nJOIN orders o ON o.o_orderkey = l.l_orderkey\nJOIN part p ON p.p_partkey = l.l_partkey\nJOIN customer c ON c.c_custkey = o.o_custkey\nJOIN nation n ON n.n_nationkey = c.c_nationkey\nJOIN region r ON r.r_regionkey = n.n_regionkey\nJOIN supplier s ON s.s_suppkey = l.l_suppkey\nJOIN nation ns ON ns.n_nationkey = s.s_nationkey\nWHERE p.p_type LIKE '%STANDARD ANODIZED BRASS%'\n  AND r.r_name = 'AMERICA'\n  AND o.o_orderdate BETWEEN DATE '1995-01-01' AND DATE '1996-12-31'\nGROUP BY EXTRACT(YEAR FROM o.o_orderdate)\nORDER BY year;"
+  },
+  "paired100-094": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 259.802829733,
+    "turns": 6,
+    "error": null,
+    "sql": "SELECT\n    EXTRACT(YEAR FROM o.o_orderdate) AS o_year,\n    SUM(CASE WHEN n_s.n_name = 'CANADA' THEN l.l_extendedprice * (1 - l.l_discount) ELSE 0 END)\n        / SUM(l.l_extendedprice * (1 - l.l_discount)) AS mkt_share\nFROM lineitem l\nJOIN part p ON l.l_partkey = p.p_partkey\nJOIN orders o ON l.l_orderkey = o.o_orderkey\nJOIN customer c ON o.o_custkey = c.c_custkey\nJOIN nation n_c ON c.c_nationkey = n_c.n_nationkey\nJOIN region r ON n_c.n_regionkey = r.r_regionkey\nJOIN supplier s ON l.l_suppkey = s.s_suppkey\nJOIN nation n_s ON s.s_nationkey = n_s.n_nationkey\nWHERE p.p_type = 'ECONOMY ANODIZED NICKEL'\n  AND o.o_orderdate BETWEEN DATE '1995-01-01' AND DATE '1996-12-31'\n  AND r.r_name = 'AMERICA'\nGROUP BY EXTRACT(YEAR FROM o.o_orderdate)\nORDER BY o_year;"
+  },
+  "paired100-048": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 356.738837212,
+    "turns": 6,
+    "error": null,
+    "sql": "SELECT \n    SUM(CASE WHEN t.t_hour = 9 THEN 1 ELSE 0 END) / NULLIF(SUM(CASE WHEN t.t_hour = 16 THEN 1 ELSE 0 END), 0) AS am_pm_ratio\nFROM web_sales ws\nJOIN time_dim t ON t.t_time_sk = ws.ws_sold_time_sk\nJOIN web_page wp ON wp.wp_web_page_sk = ws.ws_web_page_sk\nJOIN household_demographics hd ON hd.hd_demo_sk = ws.ws_ship_hdemo_sk\nWHERE wp.wp_char_count BETWEEN 4400 AND 4600\n  AND hd.hd_dep_count = 6;"
+  },
+  "paired100-073": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 335.647002853,
+    "turns": 8,
+    "error": null,
+    "sql": "SELECT p_brand AS brand, SUM(l_extendedprice * (1 - l_discount)) AS discounted_revenue\nFROM lineitem l\nJOIN part p ON p.p_partkey = l.l_partkey\nWHERE l.l_shipmode IN ('AIR', 'REG AIR')\n  AND l.l_shipinstruct = 'DELIVER IN PERSON'\n  AND (\n      (p_brand = 'Brand#51' AND p_container LIKE 'SM%' AND p_size BETWEEN 1 AND 5 AND l_quantity BETWEEN 5 AND 15)\n      OR\n      (p_brand = 'Brand#53' AND p_container LIKE 'MED%' AND p_size BETWEEN 1 AND 10 AND l_quantity BETWEEN 11 AND 21)\n      OR\n      (p_brand = 'Brand#55' AND p_container LIKE 'LG%' AND p_size BETWEEN 1 AND 15 AND l_quantity BETWEEN 28 AND 38)\n  )\nGROUP BY p_brand;"
+  },
+  "paired100-076": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 336.037157205,
+    "turns": 9,
+    "error": null,
+    "sql": "WITH part_avg AS (\n    SELECT p.p_partkey AS p_partkey, AVG(l.l_quantity) AS avg_qty\n    FROM lineitem l\n    JOIN part p ON l.l_partkey = p.p_partkey\n    GROUP BY p.p_partkey\n),\nsmall_lines AS (\n    SELECT l.l_extendedprice\n    FROM lineitem l\n    JOIN part p ON l.l_partkey = p.p_partkey\n    JOIN part_avg pa ON p.p_partkey = pa.p_partkey\n    WHERE p.p_brand = 'Brand#44'\n      AND p.p_container = 'WRAP PKG'\n      AND l.l_quantity < 0.2 * pa.avg_qty\n)\nSELECT SUM(l_extendedprice) / 7.0 AS avg_yearly_loss\nFROM small_lines;"
+  },
+  "paired100-083": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 329.153110639,
+    "turns": 2,
+    "error": null,
+    "sql": "WITH target_dates AS (\n    SELECT d_date_sk\n    FROM date_dim\n    WHERE d_year = 1999 AND d_moy BETWEEN 7 AND 9\n)\nSELECT\n    cd.cd_gender,\n    cd.cd_marital_status,\n    cd.cd_education_status,\n    COUNT(*) AS cnt1,\n    cd.cd_purchase_estimate,\n    COUNT(*) AS cnt2,\n    cd.cd_credit_rating,\n    COUNT(*) AS cnt3\nFROM customer AS c\nJOIN customer_address AS ca ON ca.ca_address_sk = c.c_current_addr_sk\nJOIN customer_demographics AS cd ON cd.cd_demo_sk = c.c_current_cdemo_sk\nWHERE ca.ca_state IN ('TN', 'OK', 'NJ')\n  AND EXISTS (\n      SELECT 1\n      FROM store_sales AS ss\n      JOIN target_dates AS d ON d.d_date_sk = ss.ss_sold_date_sk\n      WHERE ss.ss_customer_sk = c.c_customer_sk\n  )\n  AND NOT EXISTS (\n      SELECT 1\n      FROM web_sales AS ws\n      JOIN target_dates AS d ON d.d_date_sk = ws.ws_sold_date_sk\n      WHERE ws.ws_bill_customer_sk = c.c_customer_sk\n  )\n  AND NOT EXISTS (\n      SELECT 1\n      FROM catalog_sales AS cs\n      JOIN target_dates AS d ON d.d_date_sk = cs.cs_sold_date_sk\n      WHERE cs.cs_ship_customer_sk = c.c_customer_sk\n  )\nGROUP BY cd.cd_gender, cd.cd_marital_status, cd.cd_education_status,\n         cd.cd_purchase_estimate, cd.cd_credit_rating\nORDER BY cd.cd_gender, cd.cd_marital_status, cd.cd_education_status,\n         cd.cd_purchase_estimate, cd.cd_credit_rating\nLIMIT 100;"
+  },
+  "paired100-016": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 408.014790464,
+    "turns": 5,
+    "error": null,
+    "sql": "SELECT i_item_id AS item_id,\n       SUM(ext_sales_price) AS combined_ext_sales\nFROM (\n  SELECT i.i_item_id AS i_item_id, ss.ss_ext_sales_price AS ext_sales_price\n  FROM store_sales ss\n  JOIN item i ON i.i_item_sk = ss.ss_item_sk\n  JOIN customer_address ca ON ca.ca_address_sk = ss.ss_addr_sk\n  JOIN date_dim d ON d.d_date_sk = ss.ss_sold_date_sk\n  WHERE d.d_year = 2000\n    AND d.d_moy = 6\n    AND ca.ca_gmt_offset = -9.00\n    AND LOWER(i.i_color) IN ('maroon', 'white', 'violet')\n  UNION ALL\n  SELECT i.i_item_id AS i_item_id, cs.cs_ext_sales_price AS ext_sales_price\n  FROM catalog_sales cs\n  JOIN item i ON i.i_item_sk = cs.cs_item_sk\n  JOIN customer_address ca ON ca.ca_address_sk = cs.cs_bill_addr_sk\n  JOIN date_dim d ON d.d_date_sk = cs.cs_sold_date_sk\n  WHERE d.d_year = 2000\n    AND d.d_moy = 6\n    AND ca.ca_gmt_offset = -9.00\n    AND LOWER(i.i_color) IN ('maroon', 'white', 'violet')\n  UNION ALL\n  SELECT i.i_item_id AS i_item_id, ws.ws_ext_sales_price AS ext_sales_price\n  FROM web_sales ws\n  JOIN item i ON i.i_item_sk = ws.ws_item_sk\n  JOIN customer_address ca ON ca.ca_address_sk = ws.ws_bill_addr_sk\n  JOIN date_dim d ON d.d_date_sk = ws.ws_sold_date_sk\n  WHERE d.d_year = 2000\n    AND d.d_moy = 6\n    AND ca.ca_gmt_offset = -9.00\n    AND LOWER(i.i_color) IN ('maroon', 'white', 'violet')\n) sub\nGROUP BY i_item_id\nORDER BY combined_ext_sales ASC, item_id ASC\nLIMIT 100;"
+  },
+  "paired100-071": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 367.018432438,
+    "turns": 10,
+    "error": null,
+    "sql": "WITH filtered AS (\n  SELECT\n    EXTRACT(YEAR FROM o.o_orderdate) AS year,\n    l.l_extendedprice * (1 - l.l_discount) AS discounted_price,\n    n_s.n_name AS supp_nation_name\n  FROM lineitem l\n  JOIN orders o ON l.l_orderkey = o.o_orderkey\n  JOIN part p ON l.l_partkey = p.p_partkey\n  JOIN customer c ON o.o_custkey = c.c_custkey\n  JOIN nation n_c ON c.c_nationkey = n_c.n_nationkey\n  JOIN region r_c ON n_c.n_regionkey = r_c.r_regionkey\n  JOIN supplier s ON l.l_suppkey = s.s_suppkey\n  JOIN nation n_s ON s.s_nationkey = n_s.n_nationkey\n  WHERE p.p_type = 'SMALL PLATED COPPER'\n    AND r_c.r_name = 'ASIA'\n    AND o.o_orderdate BETWEEN DATE '1995-01-01' AND DATE '1996-12-31'\n)\nSELECT\n  year,\n  SUM(CASE WHEN supp_nation_name = 'CHINA' THEN discounted_price ELSE 0 END) / SUM(discounted_price) AS china_share\nFROM filtered\nGROUP BY year\nORDER BY year;"
+  },
+  "paired100-077": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 363.267857092,
+    "turns": 3,
+    "error": null,
+    "sql": "WITH avg_bal AS (\n    SELECT AVG(c_acctbal) AS avg_bal\n    FROM customer\n    WHERE LEFT(c_phone,2) IN ('34','32','26','31','18','25','28')\n      AND c_acctbal > 0\n),\neligible AS (\n    SELECT c.c_custkey, LEFT(c.c_phone,2) AS prefix, c.c_acctbal\n    FROM customer c\n    CROSS JOIN avg_bal a\n    WHERE LEFT(c.c_phone,2) IN ('34','32','26','31','18','25','28')\n      AND c.c_acctbal > a.avg_bal\n      AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.o_custkey = c.c_custkey)\n)\nSELECT prefix,\n       COUNT(*) AS customer_count,\n       SUM(c_acctbal) AS total_balance\nFROM eligible\nGROUP BY prefix\nORDER BY prefix;"
+  },
+  "paired100-078": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 376.39618082,
+    "turns": 5,
+    "error": null,
+    "sql": "WITH cat_avg AS (\n  SELECT i_category_id, AVG(i_current_price) AS avg_price\n  FROM item\n  GROUP BY i_category_id\n)\nSELECT ca.ca_state AS state, COUNT(*) AS sales_count\nFROM store_sales ss\nJOIN item i ON i.i_item_sk = ss.ss_item_sk\nJOIN date_dim d ON d.d_date_sk = ss.ss_sold_date_sk\nJOIN cat_avg ca_avg ON ca_avg.i_category_id = i.i_category_id\nJOIN customer c ON c.c_customer_sk = ss.ss_customer_sk\nJOIN customer_address ca ON ca.ca_address_sk = c.c_current_addr_sk\nWHERE d.d_year = 1998\n  AND d.d_moy = 10\n  AND i.i_current_price > 1.2 * ca_avg.avg_price\nGROUP BY ca.ca_state\nHAVING COUNT(*) >= 10\nORDER BY sales_count ASC, ca.ca_state ASC\nLIMIT 100;"
+  },
+  "paired100-063": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 394.011417617,
+    "turns": 10,
+    "error": null,
+    "sql": "SELECT SUM(l_extendedprice * (1 - l_discount)) AS discounted_revenue\nFROM lineitem l\nJOIN part p ON p.p_partkey = l.l_partkey\nWHERE l_shipmode IN ('AIR', 'REG AIR')\n  AND l_shipinstruct = 'DELIVER IN PERSON'\n  AND (\n      (p_brand = 'Brand#45' AND p_container LIKE 'SM%' AND p_size BETWEEN 1 AND 5 AND l_quantity BETWEEN 6 AND 16)\n      OR (p_brand = 'Brand#35' AND p_container LIKE 'MED%' AND p_size BETWEEN 1 AND 10 AND l_quantity BETWEEN 15 AND 25)\n      OR (p_brand = 'Brand#53' AND p_container LIKE 'LG%' AND p_size BETWEEN 1 AND 15 AND l_quantity BETWEEN 28 AND 38)\n  );"
+  },
+  "paired100-060": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 410.574479157,
+    "turns": 9,
+    "error": null,
+    "sql": "SELECT SUM(l.l_extendedprice * (1 - l.l_discount)) AS revenue\nFROM lineitem l\nJOIN part p ON l.l_partkey = p.p_partkey\nWHERE l.l_shipmode IN ('AIR', 'REG AIR')\n  AND l.l_shipinstruct LIKE '%DELIVER IN PERSON%'\n  AND (\n        (p.p_brand = 'Brand#22' AND p.p_container LIKE 'SM%' AND p.p_size BETWEEN 1 AND 5 AND l.l_quantity BETWEEN 1 AND 11)\n     OR (p.p_brand = 'Brand#42' AND p.p_container LIKE 'MED%' AND p.p_size BETWEEN 1 AND 10 AND l.l_quantity BETWEEN 17 AND 27)\n     OR (p.p_brand = 'Brand#52' AND p.p_container LIKE 'LG%' AND p.p_size BETWEEN 1 AND 15 AND l.l_quantity BETWEEN 27 AND 37)\n      );"
+  },
+  "paired100-086": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 385.291870496,
+    "turns": 10,
+    "error": null,
+    "sql": "SELECT \n    li.l_shipmode AS mode,\n    CASE WHEN o.o_orderpriority IN ('1-URGENT', '2-HIGH') THEN 'high' ELSE 'low' END AS priority,\n    COUNT(*) AS line_count\nFROM lineitem li\nJOIN orders o ON li.l_orderkey = o.o_orderkey\nWHERE li.l_receiptdate BETWEEN DATE '1994-01-01' AND DATE '1994-12-31'\n  AND li.l_shipdate < li.l_commitdate\n  AND li.l_receiptdate > li.l_commitdate\n  AND li.l_shipmode IN ('RAIL', 'REG AIR')\n  AND o.o_orderpriority IN ('1-URGENT', '2-HIGH', '5-LOW')\nGROUP BY li.l_shipmode,\n         CASE WHEN o.o_orderpriority IN ('1-URGENT', '2-HIGH') THEN 'high' ELSE 'low' END\nORDER BY li.l_shipmode, priority;"
+  },
+  "paired100-047": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 438.572035428,
+    "turns": 4,
+    "error": null,
+    "sql": "SELECT i.i_item_id AS id,\n       i.i_item_desc AS desc,\n       i.i_current_price AS price\nFROM item i\nWHERE i.i_current_price BETWEEN 60 AND 90\n  AND i.i_manufact_id IN (746, 885, 203, 867)\n  AND EXISTS (\n      SELECT 1\n      FROM inventory inv\n      JOIN date_dim d ON d.d_date_sk = inv.inv_date_sk\n      WHERE inv.inv_item_sk = i.i_item_sk\n        AND inv.inv_quantity_on_hand BETWEEN 100 AND 500\n        AND d.d_date BETWEEN DATE '1999-07-26' AND DATE '1999-09-24'\n  )\n  AND EXISTS (\n      SELECT 1\n      FROM catalog_sales cs\n      JOIN date_dim d ON d.d_date_sk = cs.cs_sold_date_sk\n      WHERE cs.cs_item_sk = i.i_item_sk\n        AND d.d_date BETWEEN DATE '1999-07-26' AND DATE '1999-09-24'\n  )\nORDER BY i.i_item_id\nLIMIT 100;"
+  },
+  "paired100-002": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 550.877966754,
+    "turns": 15,
+    "error": null,
+    "sql": "WITH ticket_counts AS (\n  SELECT ss.ss_ticket_number, ss.ss_customer_sk, ss.ss_store_sk, COUNT(*) AS item_count\n  FROM store_sales ss\n  JOIN date_dim d ON d.d_date_sk = ss.ss_sold_date_sk\n  WHERE d.d_dom IN (1,2)\n    AND d.d_year BETWEEN 1999 AND 2001\n  GROUP BY ss.ss_ticket_number, ss.ss_customer_sk, ss.ss_store_sk\n  HAVING COUNT(*) BETWEEN 1 AND 5\n),\neligible AS (\n  SELECT tc.ss_ticket_number, tc.ss_customer_sk, tc.item_count, tc.ss_store_sk\n  FROM ticket_counts tc\n  JOIN store s ON s.s_store_sk = tc.ss_store_sk\n  JOIN customer c ON c.c_customer_sk = tc.ss_customer_sk\n  JOIN household_demographics hd ON hd.hd_demo_sk = c.c_current_hdemo_sk\n  WHERE s.s_county IN ('Walker County', 'Ziebach County', 'Williamson County')\n    AND (hd.hd_buy_potential = 'Unknown' OR hd.hd_buy_potential = '>10000')\n    AND hd.hd_vehicle_count > 0\n    AND hd.hd_dep_count > hd.hd_vehicle_count\n)\nSELECT c.c_last_name,\n       c.c_first_name,\n       c.c_salutation,\n       c.c_preferred_cust_flag,\n       e.ss_ticket_number,\n       e.item_count AS number_of_items\nFROM eligible e\nJOIN customer c ON c.c_customer_sk = e.ss_customer_sk\nORDER BY e.item_count DESC, c.c_last_name, e.ss_ticket_number, c.c_customer_sk;"
+  },
+  "paired100-057": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 502.404300318,
+    "turns": 8,
+    "error": null,
+    "sql": "WITH week_sales AS (\n    SELECT i.i_item_id AS item_id,\n           'catalog' AS channel,\n           SUM(cs.cs_ext_sales_price) AS revenue\n    FROM catalog_sales cs\n    JOIN date_dim d ON d.d_date_sk = cs.cs_sold_date_sk\n    JOIN item i ON i.i_item_sk = cs.cs_item_sk\n    WHERE d.d_week_seq = (SELECT d_week_seq FROM date_dim WHERE d_date = DATE '2001-09-17')\n    GROUP BY i.i_item_id\n\n    UNION ALL\n\n    SELECT i.i_item_id AS item_id,\n           'store' AS channel,\n           SUM(ss.ss_ext_sales_price) AS revenue\n    FROM store_sales ss\n    JOIN date_dim d ON d.d_date_sk = ss.ss_sold_date_sk\n    JOIN item i ON i.i_item_sk = ss.ss_item_sk\n    WHERE d.d_week_seq = (SELECT d_week_seq FROM date_dim WHERE d_date = DATE '2001-09-17')\n    GROUP BY i.i_item_id\n\n    UNION ALL\n\n    SELECT i.i_item_id AS item_id,\n           'web' AS channel,\n           SUM(ws.ws_ext_sales_price) AS revenue\n    FROM web_sales ws\n    JOIN date_dim d ON d.d_date_sk = ws.ws_sold_date_sk\n    JOIN item i ON i.i_item_sk = ws.ws_item_sk\n    WHERE d.d_week_seq = (SELECT d_week_seq FROM date_dim WHERE d_date = DATE '2001-09-17')\n    GROUP BY i.i_item_id\n),\nitem_channels AS (\n    SELECT item_id,\n           MAX(CASE WHEN channel = 'store' THEN revenue END) AS store_rev,\n           MAX(CASE WHEN channel = 'catalog' THEN revenue END) AS catalog_rev,\n           MAX(CASE WHEN channel = 'web' THEN revenue END) AS web_rev\n    FROM week_sales\n    GROUP BY item_id\n    HAVING store_rev IS NOT NULL AND catalog_rev IS NOT NULL AND web_rev IS NOT NULL\n),\nfiltered AS (\n    SELECT item_id,\n           store_rev,\n           catalog_rev,\n           web_rev\n    FROM item_channels\n    WHERE store_rev > 0 AND catalog_rev > 0 AND web_rev > 0\n      AND GREATEST(store_rev, catalog_rev, web_rev) / LEAST(store_rev, catalog_rev, web_rev) <= 1.10\n)\nSELECT item_id,\n       store_rev AS store_revenue,\n       (store_rev / ((store_rev + catalog_rev + web_rev) / 3.0)) * 100 AS store_pct_of_avg,\n       catalog_rev AS catalog_revenue,\n       (catalog_rev / ((store_rev + catalog_rev + web_rev) / 3.0)) * 100 AS catalog_pct_of_avg,\n       web_rev AS web_revenue,\n       (web_rev / ((store_rev + catalog_rev + web_rev) / 3.0)) * 100 AS web_pct_of_avg,\n       ((store_rev + catalog_rev + web_rev) / 3.0) AS avg_revenue\nFROM filtered\nORDER BY item_id, store_revenue\nLIMIT 100;"
+  },
+  "paired100-007": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 561.109766739,
+    "turns": 12,
+    "error": null,
+    "sql": "WITH order_supplier AS (\n    SELECT\n        o.o_orderkey AS order_key,\n        l.l_suppkey,\n        BOOL_OR(l.l_receiptdate > l.l_commitdate) AS has_late\n    FROM lineitem l\n    JOIN orders o ON o.o_orderkey = l.l_orderkey\n    WHERE o.o_orderstatus = 'F'\n    GROUP BY o.o_orderkey, l.l_suppkey\n),\norder_summary AS (\n    SELECT\n        order_key,\n        COUNT(DISTINCT l_suppkey) AS total_supp,\n        COUNT(DISTINCT CASE WHEN has_late THEN l_suppkey END) AS late_supp_cnt\n    FROM order_supplier\n    GROUP BY order_key\n    HAVING COUNT(DISTINCT l_suppkey) >= 2\n       AND COUNT(DISTINCT CASE WHEN has_late THEN l_suppkey END) = 1\n),\nlate_supplier_per_order AS (\n    SELECT DISTINCT l.order_key, l.l_suppkey\n    FROM order_supplier l\n    JOIN order_summary o ON o.order_key = l.order_key\n    WHERE l.has_late = TRUE\n),\nsupplier_counts AS (\n    SELECT\n        s.s_name,\n        COUNT(*) AS line_item_count\n    FROM lineitem l\n    JOIN late_supplier_per_order ls ON ls.order_key = l.l_orderkey AND ls.l_suppkey = l.l_suppkey\n    JOIN supplier s ON s.s_suppkey = l.l_suppkey\n    JOIN nation n ON n.n_nationkey = s.s_nationkey\n    WHERE n.n_name = 'KENYA'\n    GROUP BY s.s_name\n)\nSELECT s_name, line_item_count\nFROM supplier_counts\nORDER BY line_item_count DESC, s_name ASC\nLIMIT 100;"
+  },
+  "paired100-046": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 517.104307736,
+    "turns": 6,
+    "error": null,
+    "sql": "SELECT i.i_item_id AS item_id,\n       AVG(ss.ss_quantity) AS avg_quantity,\n       AVG(ss.ss_list_price) AS list_price,\n       AVG(ss.ss_coupon_amt) AS coupon_amount,\n       AVG(ss.ss_sales_price) AS sales_price\nFROM store_sales ss\nJOIN item i ON ss.ss_item_sk = i.i_item_sk\nJOIN date_dim d ON ss.ss_sold_date_sk = d.d_date_sk\nJOIN customer c ON ss.ss_customer_sk = c.c_customer_sk\nJOIN customer_demographics cd ON ss.ss_cdemo_sk = cd.cd_demo_sk\nJOIN promotion p ON ss.ss_promo_sk = p.p_promo_sk\nWHERE d.d_year = 2000\n  AND cd.cd_gender = 'F'\n  AND cd.cd_marital_status = 'S'\n  AND cd.cd_education_status = 'College'\n  AND p.p_channel_email = 'N'\n  AND p.p_channel_event = 'N'\nGROUP BY i.i_item_id\nORDER BY i.i_item_id\nLIMIT 100;"
+  },
+  "paired100-080": {
+    "status": "no_sql",
+    "correct": false,
+    "latency_s": null,
+    "turns": 15,
+    "error": null,
+    "sql": "WITH returns_mi AS (\n    SELECT wr.wr_returning_customer_sk AS cust_sk,\n           ca_ret.ca_state AS returning_state,\n           wr.wr_return_amt,\n           c.c_customer_id,\n           c.c_salutation,\n           c.c_first_name,\n           c.c_last_name,\n           c.c_preferred_cust_flag,\n           c.c_birth_day,\n           c.c_birth_month,\n           c.c_birth_year,\n           c.c_birth_country,\n           c.c_login,\n           c.c_email_address,\n           c.c_last_review_date_sk\n    FROM web_returns wr\n    JOIN date_dim d ON d.d_date_sk = wr.wr_returned_date_sk\n    JOIN customer_address ca_ret ON ca_ret.ca_address_sk = wr.wr_returning_addr_sk\n    JOIN customer c ON c.c_customer_sk = wr.wr_returning_customer_sk\n    JOIN customer_address ca_curr ON ca_curr.ca_address_sk = c.c_current_addr_sk\n    WHERE d.d_year = 1999\n      AND ca_curr.ca_state = 'MI'\n),\ntotal_return AS (\n    SELECT cust_sk,\n           returning_state,\n           SUM(wr_return_amt) AS ctr_total_return\n    FROM returns_mi\n    GROUP BY cust_sk, returning_state\n),\navg_return AS (\n    SELECT returning_state,\n           AVG(ctr_total_return) AS avg_ctr_total_return\n    FROM total_return\n    GROUP BY returning_state\n)\nSELECT r.c_customer_id,\n       r.c_salutation,\n       r.c_first_name,\n       r.c_last_name,\n       r.c_preferred_cust_flag,\n       r.c_birth_day,\n       r.c_birth_month,\n       r.c_birth_year,\n       r.c_birth_country,\n       r.c_login,\n       r.c_email_address,\n       r.c_last_review_date_sk,\n       tr.ctr_total_return\nFROM total_return tr\nJOIN avg_return av ON av.returning_state = tr.returning_state\nJOIN returns_mi r ON r.cust_sk = tr.cust_sk AND r.returning_state = tr.returning_state\nWHERE tr.ctr_total_return > 1.2 * av.avg_ctr_total_return\nORDER BY\n    r.c_customer_id NULLS FIRST,\n    r.c_salutation NULLS FIRST,\n    r.c_first_name NULLS FIRST,\n    r.c_last_name NULLS FIRST,\n    r.c_preferred_cust_flag NULLS FIRST,\n    r.c_birth_day NULLS FIRST,\n    r.c_birth_month NULLS FIRST,\n    r.c_birth_year NULLS FIRST,\n    r.c_birth_country NULLS FIRST,\n    r.c_login NULLS FIRST,\n    r.c_email_address NULLS FIRST,\n    r.c_last_review_date_sk NULLS FIRST,\n    tr.ctr_total_return NULLS FIRST\nLIMIT 100;"
+  },
+  "paired100-041": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 543.132804642,
+    "turns": 4,
+    "error": "no_such_column",
+    "sql": "SELECT n.n_name,\n       SUM(l.l_extendedprice * (1 - l.l_discount)) AS revenue\nFROM customer c\nJOIN nation n ON c.c_nationkey = n.n_nationkey\nJOIN supplier s ON l.l_suppkey = s.s_suppkey AND s.s_nationkey = n.n_nationkey\nJOIN orders o ON o.o_custkey = c.c_custkey\nJOIN lineitem l ON l.l_orderkey = o.o_orderkey\nJOIN region r ON n.n_regionkey = r.r_regionkey\nWHERE r.r_name = 'MIDDLE EAST'\n  AND o.o_orderdate IN (DATE '1997-01-01', DATE '1998-01-01')\nGROUP BY n.n_name\nORDER BY revenue DESC;"
+  },
+  "paired100-049": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 568.631870216,
+    "turns": 5,
+    "error": null,
+    "sql": "SELECT\n    i.i_item_id AS item_id,\n    AVG(cs.cs_quantity) AS avg_quantity,\n    AVG(cs.cs_list_price) AS avg_list_price,\n    AVG(cs.cs_coupon_amt) AS avg_coupon_amount,\n    AVG(cs.cs_sales_price) AS avg_sales_price\nFROM catalog_sales AS cs\nJOIN item AS i ON i.i_item_sk = cs.cs_item_sk\nJOIN date_dim AS d ON d.d_date_sk = cs.cs_sold_date_sk\nJOIN customer_demographics AS cd ON cd.cd_demo_sk = cs.cs_bill_cdemo_sk\nJOIN promotion AS p ON p.p_promo_sk = cs.cs_promo_sk\nWHERE d.d_year = 2002\n  AND cd.cd_gender = 'F'\n  AND cd.cd_marital_status = 'S'\n  AND cd.cd_education_status = '2 yr Degree'\n  AND p.p_channel_email = 'N'\n  AND p.p_channel_event = 'N'\nGROUP BY i.i_item_id\nORDER BY i.i_item_id\nLIMIT 100;"
+  },
+  "paired100-084": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 550.075906286,
+    "turns": 15,
+    "error": null,
+    "sql": "WITH middle_east_suppliers AS (\n    SELECT s.s_suppkey, s.s_name, s.s_address, s.s_phone, s.s_acctbal, s.s_comment, s.s_nationkey\n    FROM supplier s\n    JOIN nation n ON n.n_nationkey = s.s_nationkey\n    JOIN region r ON r.r_regionkey = n.n_regionkey\n    WHERE r.r_name = 'MIDDLE EAST'\n),\ntin_parts AS (\n    SELECT p.p_partkey, p.p_mfgr\n    FROM part p\n    WHERE p.p_size = 15\n      AND lower(p.p_type) LIKE '%tin%'\n),\nsupp_costs AS (\n    SELECT ps.ps_partkey, ps.ps_suppkey, ps.ps_supplycost\n    FROM partsupp ps\n    JOIN middle_east_suppliers s ON s.s_suppkey = ps.ps_suppkey\n    JOIN tin_parts tp ON tp.p_partkey = ps.ps_partkey\n),\nmin_costs AS (\n    SELECT ps_partkey, MIN(ps_supplycost) AS min_cost\n    FROM supp_costs\n    GROUP BY ps_partkey\n),\nselected AS (\n    SELECT sc.ps_partkey, sc.ps_suppkey\n    FROM supp_costs sc\n    JOIN min_costs mc ON mc.ps_partkey = sc.ps_partkey\n    WHERE sc.ps_supplycost = mc.min_cost\n)\nSELECT\n    s.s_acctbal,\n    s.s_name,\n    n.n_name AS nation,\n    tp.p_partkey,\n    tp.p_mfgr,\n    s.s_address,\n    s.s_phone,\n    s.s_comment\nFROM selected sel\nJOIN middle_east_suppliers s ON s.s_suppkey = sel.ps_suppkey\nJOIN nation n ON n.n_nationkey = s.s_nationkey\nJOIN tin_parts tp ON tp.p_partkey = sel.ps_partkey\nORDER BY s.s_acctbal DESC, n.n_name, s.s_name, tp.p_partkey\nLIMIT 100;"
+  },
+  "paired100-033": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 609.513693653,
+    "turns": 6,
+    "error": null,
+    "sql": "WITH store_res AS (\n    SELECT 'store' AS channel, 'ss_addr_sk' AS empty_col, d.d_year AS year, d.d_quarter_seq AS quarter, i.i_category AS category,\n           COUNT(*) AS sales_count, SUM(ss.ss_ext_sales_price) AS total_ext_price\n    FROM store_sales ss\n    JOIN date_dim d ON d.d_date_sk = ss.ss_sold_date_sk\n    JOIN item i ON i.i_item_sk = ss.ss_item_sk\n    WHERE ss.ss_addr_sk IS NULL\n    GROUP BY d.d_year, d.d_quarter_seq, i.i_category\n),\nweb_res AS (\n    SELECT 'web' AS channel, 'ws_bill_customer_sk' AS empty_col, d.d_year AS year, d.d_quarter_seq AS quarter, i.i_category AS category,\n           COUNT(*) AS sales_count, SUM(ws.ws_ext_sales_price) AS total_ext_price\n    FROM web_sales ws\n    JOIN date_dim d ON d.d_date_sk = ws.ws_sold_date_sk\n    JOIN item i ON i.i_item_sk = ws.ws_item_sk\n    WHERE ws.ws_bill_customer_sk IS NULL\n    GROUP BY d.d_year, d.d_quarter_seq, i.i_category\n),\ncatalog_res AS (\n    SELECT 'catalog' AS channel, 'cs_bill_customer_sk' AS empty_col, d.d_year AS year, d.d_quarter_seq AS quarter, i.i_category AS category,\n           COUNT(*) AS sales_count, SUM(cs.cs_ext_sales_price) AS total_ext_price\n    FROM catalog_sales cs\n    JOIN date_dim d ON d.d_date_sk = cs.cs_sold_date_sk\n    JOIN item i ON i.i_item_sk = cs.cs_item_sk\n    WHERE cs.cs_bill_customer_sk IS NULL\n    GROUP BY d.d_year, d.d_quarter_seq, i.i_category\n)\nSELECT channel, empty_col, year, quarter, category, sales_count, total_ext_price\nFROM (\n    SELECT * FROM store_res\n    UNION ALL\n    SELECT * FROM web_res\n    UNION ALL\n    SELECT * FROM catalog_res\n) AS all_res\nORDER BY channel, empty_col, year, quarter, category\nLIMIT 100;"
+  },
+  "paired100-091": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 559.967962884,
+    "turns": 7,
+    "error": null,
+    "sql": "WITH item_filtered AS (\n  SELECT i.i_item_sk, i.i_item_id, i.i_item_desc, i.i_category, i.i_class, i.i_current_price\n  FROM item i\n  WHERE i.i_category IN ('Home','Books','Jewelry')\n),\nitem_rev AS (\n  SELECT i.i_item_sk, SUM(ws.ws_ext_sales_price) AS item_rev\n  FROM item_filtered i\n  JOIN web_sales ws ON ws.ws_item_sk = i.i_item_sk\n  JOIN date_dim d ON ws.ws_sold_date_sk = d.d_date_sk\n  WHERE d.d_date BETWEEN DATE '1999-12-09' AND DATE '2000-01-08'\n  GROUP BY i.i_item_sk\n),\nclass_rev AS (\n  SELECT i.i_category, i.i_class, SUM(ws.ws_ext_sales_price) AS class_rev\n  FROM item_filtered i\n  JOIN web_sales ws ON ws.ws_item_sk = i.i_item_sk\n  JOIN date_dim d ON ws.ws_sold_date_sk = d.d_date_sk\n  WHERE d.d_date BETWEEN DATE '1999-12-09' AND DATE '2000-01-08'\n  GROUP BY i.i_category, i.i_class\n)\nSELECT i.i_item_id AS item_id,\n       i.i_item_desc AS description,\n       i.i_category AS category,\n       i.i_class AS class,\n       i.i_current_price AS current_price,\n       COALESCE(ir.item_rev, 0) AS web_ext_sales_revenue,\n       CASE WHEN cr.class_rev IS NULL OR cr.class_rev = 0 THEN 0\n            ELSE ROUND(COALESCE(ir.item_rev,0) / cr.class_rev * 100, 2)\n       END AS percent_of_class_revenue\nFROM item_filtered i\nLEFT JOIN item_rev ir ON ir.i_item_sk = i.i_item_sk\nLEFT JOIN class_rev cr ON cr.i_category = i.i_category AND cr.i_class = i.i_class\nORDER BY i.i_category, i.i_class, i.i_item_id, i.i_item_desc, percent_of_class_revenue\nLIMIT 100;"
+  },
+  "paired100-026": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 645.307701243,
+    "turns": 5,
+    "error": null,
+    "sql": "SELECT bucket_label, COUNT(*) AS sale_count\nFROM (\n  SELECT \n    ss.*,\n    s.s_store_name,\n    t.t_hour,\n    t.t_minute,\n    hd.hd_dep_count,\n    hd.hd_vehicle_count,\n    CASE \n      WHEN t.t_hour = 8 THEN '8:30-9:00'\n      WHEN t.t_hour = 9 AND t.t_minute < 30 THEN '9:00-9:30'\n      WHEN t.t_hour = 9 AND t.t_minute >= 30 THEN '9:30-10:00'\n      WHEN t.t_hour = 10 AND t.t_minute < 30 THEN '10:00-10:30'\n      WHEN t.t_hour = 10 AND t.t_minute >= 30 THEN '10:30-11:00'\n      WHEN t.t_hour = 11 AND t.t_minute < 30 THEN '11:00-11:30'\n      WHEN t.t_hour = 11 AND t.t_minute >= 30 THEN '11:30-12:00'\n      WHEN t.t_hour = 12 AND t.t_minute <= 30 THEN '12:00-12:30'\n    END AS bucket_label\n  FROM store_sales ss\n  JOIN store s ON ss.ss_store_sk = s.s_store_sk\n  JOIN time_dim t ON ss.ss_sold_time_sk = t.t_time_sk\n  JOIN household_demographics hd ON ss.ss_hdemo_sk = hd.hd_demo_sk\n  WHERE s.s_store_name LIKE '%ese%'\n    AND (\n      (hd.hd_dep_count = 0 AND hd.hd_vehicle_count <= 2)\n      OR (hd.hd_dep_count = 3 AND hd.hd_vehicle_count <= 5)\n      OR (hd.hd_dep_count = 4 AND hd.hd_vehicle_count <= 6)\n    )\n    AND (\n      (t.t_hour = 8 AND t.t_minute >= 30)\n      OR (t.t_hour BETWEEN 9 AND 11)\n      OR (t.t_hour = 12 AND t.t_minute <= 30)\n    )\n) sub\nWHERE bucket_label IS NOT NULL\nGROUP BY bucket_label\nORDER BY bucket_label;"
+  },
+  "paired100-009": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 675.736491394,
+    "turns": 6,
+    "error": null,
+    "sql": "WITH filtered_sales AS (\n  SELECT i.i_item_id, ss.ss_ext_sales_price AS ext_sales_price\n  FROM store_sales ss\n  JOIN item i ON ss.ss_item_sk = i.i_item_sk\n  JOIN date_dim d ON ss.ss_sold_date_sk = d.d_date_sk\n  JOIN customer_address ca ON ss.ss_addr_sk = ca.ca_address_sk\n  WHERE d.d_year = 2000 AND d.d_moy = 4\n    AND ca.ca_gmt_offset = -7.00\n    AND i.i_category = 'Music'\n  UNION ALL\n  SELECT i.i_item_id, cs.cs_ext_sales_price AS ext_sales_price\n  FROM catalog_sales cs\n  JOIN item i ON cs.cs_item_sk = i.i_item_sk\n  JOIN date_dim d ON cs.cs_sold_date_sk = d.d_date_sk\n  JOIN customer_address ca ON cs.cs_bill_addr_sk = ca.ca_address_sk\n  WHERE d.d_year = 2000 AND d.d_moy = 4\n    AND ca.ca_gmt_offset = -7.00\n    AND i.i_category = 'Music'\n  UNION ALL\n  SELECT i.i_item_id, ws.ws_ext_sales_price AS ext_sales_price\n  FROM web_sales ws\n  JOIN item i ON ws.ws_item_sk = i.i_item_sk\n  JOIN date_dim d ON ws.ws_sold_date_sk = d.d_date_sk\n  JOIN customer_address ca ON ws.ws_bill_addr_sk = ca.ca_address_sk\n  WHERE d.d_year = 2000 AND d.d_moy = 4\n    AND ca.ca_gmt_offset = -7.00\n    AND i.i_category = 'Music'\n)\nSELECT i_item_id, SUM(ext_sales_price) AS total_takings\nFROM filtered_sales\nGROUP BY i_item_id\nORDER BY i_item_id\nLIMIT 100;"
+  },
+  "paired100-052": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 632.353346031,
+    "turns": 4,
+    "error": null,
+    "sql": "WITH filtered AS (\n  SELECT sr.sr_customer_sk, sr.sr_store_sk, sr.sr_return_amt,\n         c.c_customer_id, s.s_store_id\n  FROM store_returns sr\n  JOIN date_dim d ON d.d_date_sk = sr.sr_returned_date_sk\n  JOIN store s ON s.s_store_sk = sr.sr_store_sk\n  JOIN customer c ON c.c_customer_sk = sr.sr_customer_sk\n  WHERE d.d_year = 2001\n    AND s.s_state = 'SD'\n),\ncustomer_store_totals AS (\n  SELECT s_store_id, c_customer_id, SUM(sr_return_amt) AS total_return_amt\n  FROM filtered\n  GROUP BY s_store_id, c_customer_id\n),\nstore_avg AS (\n  SELECT s_store_id, AVG(total_return_amt) AS avg_total\n  FROM customer_store_totals\n  GROUP BY s_store_id\n),\nqualified AS (\n  SELECT cst.c_customer_id, cst.s_store_id\n  FROM customer_store_totals cst\n  JOIN store_avg sta ON sta.s_store_id = cst.s_store_id\n  WHERE cst.total_return_amt > sta.avg_total * 1.20\n)\nSELECT DISTINCT q.c_customer_id, q.s_store_id\nFROM qualified q\nORDER BY q.c_customer_id\nLIMIT 100;"
+  },
+  "paired100-072": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 652.181244599,
+    "turns": 5,
+    "error": null,
+    "sql": "WITH customer_totals AS (\n    SELECT c.c_customer_id,\n           c.c_salutation,\n           c.c_first_name,\n           c.c_last_name,\n           ca.ca_street_number,\n           ca.ca_street_name,\n           ca.ca_street_type,\n           ca.ca_suite_number,\n           ca.ca_city,\n           ca.ca_county,\n           ca.ca_state,\n           ca.ca_zip,\n           ca.ca_country,\n           ca.ca_gmt_offset,\n           ca.ca_location_type,\n           SUM(cr.cr_return_amt_inc_tax) AS total_return_inc_tax\n    FROM customer c\n    JOIN customer_address ca ON ca.ca_address_sk = c.c_current_addr_sk\n    JOIN catalog_returns cr ON cr.cr_returning_customer_sk = c.c_customer_sk\n    JOIN date_dim d ON d.d_date_sk = cr.cr_returned_date_sk\n    WHERE d.d_year = 2002\n      AND ca.ca_state = 'CO'\n      AND cr.cr_return_amt_inc_tax IS NOT NULL\n    GROUP BY c.c_customer_id, c.c_salutation, c.c_first_name, c.c_last_name,\n             ca.ca_street_number, ca.ca_street_name, ca.ca_street_type,\n             ca.ca_suite_number, ca.ca_city, ca.ca_county, ca.ca_state,\n             ca.ca_zip, ca.ca_country, ca.ca_gmt_offset, ca.ca_location_type\n),\navg_total AS (\n    SELECT AVG(total_return_inc_tax) AS avg_total\n    FROM customer_totals\n)\nSELECT ct.c_customer_id,\n       ct.c_salutation,\n       ct.c_first_name,\n       ct.c_last_name,\n       ct.ca_street_number,\n       ct.ca_street_name,\n       ct.ca_street_type,\n       ct.ca_suite_number,\n       ct.ca_city,\n       ct.ca_county,\n       ct.ca_state,\n       ct.ca_zip,\n       ct.ca_country,\n       ct.ca_gmt_offset,\n       ct.ca_location_type,\n       ct.total_return_inc_tax\nFROM customer_totals ct\nCROSS JOIN avg_total\nWHERE ct.total_return_inc_tax > 1.2 * avg_total.avg_total\nORDER BY ct.ca_street_number, ct.ca_street_name, ct.ca_street_type,\n         ct.ca_suite_number, ct.ca_city, ct.ca_county, ct.ca_state,\n         ct.ca_zip, ct.ca_country, ct.ca_gmt_offset, ct.ca_location_type\nLIMIT 100;"
+  },
+  "paired100-055": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 680.797700651,
+    "turns": 7,
+    "error": null,
+    "sql": "WITH no_order_customers AS (\n    SELECT c.c_custkey, LEFT(c.c_phone, 2) AS prefix, c.c_acctbal\n    FROM customer c\n    WHERE LEFT(c.c_phone, 2) IN ('30', '16', '32', '28', '20', '15', '31')\n      AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.o_custkey = c.c_custkey)\n),\navg_pos AS (\n    SELECT LEFT(c.c_phone, 2) AS prefix, AVG(c.c_acctbal) AS avg_pos_bal\n    FROM customer c\n    WHERE LEFT(c.c_phone, 2) IN ('30', '16', '32', '28', '20', '15', '31')\n      AND c.c_acctbal > 0\n    GROUP BY LEFT(c.c_phone, 2)\n)\nSELECT no_order_customers.prefix,\n       COUNT(*) AS customer_count,\n       SUM(no_order_customers.c_acctbal) AS total_balance\nFROM no_order_customers\nJOIN avg_pos ON no_order_customers.prefix = avg_pos.prefix\nWHERE no_order_customers.c_acctbal > avg_pos.avg_pos_bal\nGROUP BY no_order_customers.prefix\nORDER BY no_order_customers.prefix;"
+  },
+  "paired100-015": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 734.09842159,
+    "turns": 11,
+    "error": null,
+    "sql": "SELECT\n    d.d_year AS year,\n    i.i_category_id,\n    i.i_category,\n    SUM(s.ss_ext_sales_price) AS revenue\nFROM store_sales AS s\nJOIN date_dim AS d ON d.d_date_sk = s.ss_sold_date_sk\nJOIN item AS i ON i.i_item_sk = s.ss_item_sk\nWHERE d.d_year = 2001\n  AND d.d_moy = 4\n  AND i.i_manager_id = 60\n  AND i.i_category_id IS NOT NULL\nGROUP BY d.d_year, i.i_category_id, i.i_category\nORDER BY revenue DESC, year ASC, i.i_category_id ASC, i.i_category ASC\nLIMIT 100;"
+  },
+  "paired100-074": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 676.934361858,
+    "turns": 15,
+    "error": null,
+    "sql": "WITH europe_partsupp AS (\n  SELECT ps.ps_partkey, ps.ps_suppkey, ps.ps_supplycost\n  FROM partsupp ps\n  JOIN supplier s ON s.s_suppkey = ps.ps_suppkey\n  JOIN nation n ON n.n_nationkey = s.s_nationkey\n  JOIN region r ON r.r_regionkey = n.n_regionkey\n  WHERE r.r_name = 'EUROPE'\n),\nmin_cost AS (\n  SELECT ps_partkey, MIN(ps_supplycost) AS min_supplycost\n  FROM europe_partsupp\n  GROUP BY ps_partkey\n),\nfiltered AS (\n  SELECT ps.ps_partkey, ps.ps_suppkey, ps.ps_supplycost\n  FROM europe_partsupp ps\n  JOIN min_cost mc ON mc.ps_partkey = ps.ps_partkey\n  WHERE ps.ps_supplycost = mc.min_supplycost\n)\nSELECT s.s_acctbal, s.s_name, n.n_name, p.p_partkey, p.p_mfgr, s.s_address, s.s_phone, s.s_comment\nFROM filtered ps\nJOIN part p ON p.p_partkey = ps.ps_partkey\nJOIN supplier s ON s.s_suppkey = ps.ps_suppkey\nJOIN nation n ON n.n_nationkey = s.s_nationkey\nJOIN region r ON r.r_regionkey = n.n_regionkey\nWHERE p.p_size = 16\n  AND p.p_type LIKE '%STEEL'\n  AND r.r_name = 'EUROPE'\nORDER BY s.s_acctbal DESC, n.n_name, s.s_name, p.p_partkey\nLIMIT 100;"
+  },
+  "paired100-030": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 763.016143461,
+    "turns": 6,
+    "error": null,
+    "sql": "WITH store_cust AS (\n  SELECT DISTINCT c.c_customer_sk\n  FROM store_sales ss\n  JOIN date_dim d ON d.d_date_sk = ss.ss_sold_date_sk\n  JOIN customer c ON c.c_customer_sk = ss.ss_customer_sk\n  WHERE d.d_year = 2000 AND d.d_moy BETWEEN 2 AND 5\n),\nwc_cust AS (\n  SELECT DISTINCT c.c_customer_sk\n  FROM (\n    SELECT ws.ws_bill_customer_sk AS c_customer_sk FROM web_sales ws\n    JOIN date_dim d ON d.d_date_sk = ws.ws_sold_date_sk\n    WHERE d.d_year = 2000 AND d.d_moy BETWEEN 2 AND 5\n    UNION ALL\n    SELECT cs.cs_bill_customer_sk AS c_customer_sk FROM catalog_sales cs\n    JOIN date_dim d ON d.d_date_sk = cs.cs_sold_date_sk\n    WHERE d.d_year = 2000 AND d.d_moy BETWEEN 2 AND 5\n  ) wc\n  JOIN customer c ON c.c_customer_sk = wc.c_customer_sk\n),\neligible_cust AS (\n  SELECT c.c_customer_sk\n  FROM customer c\n  JOIN store_cust sc ON sc.c_customer_sk = c.c_customer_sk\n  JOIN wc_cust wc ON wc.c_customer_sk = c.c_customer_sk\n  JOIN customer_address ca ON ca.ca_address_sk = c.c_current_addr_sk\n  WHERE ca.ca_county IN ('Daggett County', 'Perry County', 'Reynolds County', 'Nicholas County', 'Etowah County')\n)\nSELECT\n    cd.cd_gender,\n    cd.cd_marital_status,\n    cd.cd_education_status,\n    cd.cd_purchase_estimate,\n    cd.cd_credit_rating,\n    cd.cd_dep_count,\n    cd.cd_dep_employed_count,\n    cd.cd_dep_college_count,\n    COUNT(*) AS cnt\nFROM customer c\nJOIN eligible_cust ec ON ec.c_customer_sk = c.c_customer_sk\nJOIN customer_address ca ON ca.ca_address_sk = c.c_current_addr_sk\nJOIN customer_demographics cd ON cd.cd_demo_sk = c.c_current_cdemo_sk\nGROUP BY cd.cd_gender, cd.cd_marital_status, cd.cd_education_status,\n         cd.cd_purchase_estimate, cd.cd_credit_rating,\n         cd.cd_dep_count, cd.cd_dep_employed_count, cd.cd_dep_college_count\nORDER BY cd.cd_gender, cd.cd_marital_status, cd.cd_education_status,\n         cd.cd_purchase_estimate, cd.cd_credit_rating,\n         cd.cd_dep_count, cd.cd_dep_employed_count, cd.cd_dep_college_count\nLIMIT 100;"
+  },
+  "paired100-089": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 719.944696806,
+    "turns": 15,
+    "error": null,
+    "sql": "WITH filtered AS (\n    SELECT cs.*, d_sold.d_week_seq\n    FROM catalog_sales cs\n    JOIN date_dim d_sold ON d_sold.d_date_sk = cs.cs_sold_date_sk\n    JOIN date_dim d_ship ON d_ship.d_date_sk = cs.cs_ship_date_sk\n    JOIN inventory inv ON inv.inv_date_sk = cs.cs_sold_date_sk\n                         AND inv.inv_warehouse_sk = cs.cs_warehouse_sk\n                         AND inv.inv_item_sk = cs.cs_item_sk\n    JOIN customer c ON c.c_customer_sk = cs.cs_bill_customer_sk\n    JOIN customer_demographics cd ON cd.cd_demo_sk = c.c_current_cdemo_sk\n    JOIN household_demographics hd ON hd.hd_demo_sk = c.c_current_hdemo_sk\n    WHERE d_sold.d_year = 2001\n      AND inv.inv_quantity_on_hand < cs.cs_quantity\n      AND (d_ship.d_date - d_sold.d_date) > 5\n      AND cd.cd_marital_status = 'W'\n      AND hd.hd_buy_potential = 'Unknown'\n)\nSELECT i.i_item_desc,\n       w.w_warehouse_id,\n       f.d_week_seq,\n       COUNT(DISTINCT CASE WHEN f.cs_promo_sk IS NULL THEN f.cs_order_number END) AS no_promo_orders,\n       COUNT(DISTINCT CASE WHEN f.cs_promo_sk IS NOT NULL THEN f.cs_order_number END) AS promo_orders,\n       (COUNT(DISTINCT CASE WHEN f.cs_promo_sk IS NULL THEN f.cs_order_number END) +\n        COUNT(DISTINCT CASE WHEN f.cs_promo_sk IS NOT NULL THEN f.cs_order_number END)) AS total_orders\nFROM filtered f\nJOIN item i ON i.i_item_sk = f.cs_item_sk\nJOIN warehouse w ON w.w_warehouse_sk = f.cs_warehouse_sk\nGROUP BY i.i_item_desc, w.w_warehouse_id, f.d_week_seq\nORDER BY total_orders DESC, i.i_item_desc, w.w_warehouse_id, f.d_week_seq\nLIMIT 100;"
+  },
+  "paired100-036": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 822.712639068,
+    "turns": 12,
+    "error": null,
+    "sql": "WITH ticket_info AS (\n  SELECT \n    sr.sr_store_sk,\n    sr.sr_ticket_number,\n    rd.d_date AS return_date,\n    sd.d_date AS sale_date\n  FROM store_returns sr\n  JOIN store_sales ss ON ss.ss_ticket_number = sr.sr_ticket_number\n  JOIN date_dim rd ON rd.d_date_sk = sr.sr_returned_date_sk\n  JOIN date_dim sd ON sd.d_date_sk = ss.ss_sold_date_sk\n  WHERE rd.d_year = 1999 AND rd.d_moy = 4\n),\nticket_days AS (\n  SELECT \n    sr_store_sk,\n    sr_ticket_number,\n    (return_date - sale_date) AS days_diff\n  FROM ticket_info\n  WHERE (return_date - sale_date) >= 0\n)\nSELECT \n  s.s_store_name AS store_name,\n  s.s_company_id AS company_id,\n  s.s_street_number,\n  s.s_street_name,\n  s.s_street_type,\n  s.s_suite_number,\n  s.s_city,\n  s.s_county,\n  s.s_state,\n  s.s_zip,\n  COUNT(DISTINCT CASE WHEN td.days_diff <= 30 THEN td.sr_ticket_number END) AS le_30,\n  COUNT(DISTINCT CASE WHEN td.days_diff BETWEEN 31 AND 60 THEN td.sr_ticket_number END) AS \"31-60\",\n  COUNT(DISTINCT CASE WHEN td.days_diff BETWEEN 61 AND 90 THEN td.sr_ticket_number END) AS \"61-90\",\n  COUNT(DISTINCT CASE WHEN td.days_diff BETWEEN 91 AND 120 THEN td.sr_ticket_number END) AS \"91-120\",\n  COUNT(DISTINCT CASE WHEN td.days_diff > 120 THEN td.sr_ticket_number END) AS \"gt_120\"\nFROM ticket_days td\nJOIN store s ON s.s_store_sk = td.sr_store_sk\nGROUP BY s.s_store_name, s.s_company_id, s.s_street_number, s.s_street_name, s.s_street_type, s.s_suite_number, s.s_city, s.s_county, s.s_state, s.s_zip\nORDER BY s.s_store_name, s.s_street_number, s.s_street_name, s.s_street_type, s.s_suite_number, s.s_city, s.s_county, s.s_state, s.s_zip\nLIMIT 100;"
+  },
+  "paired100-087": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 796.938404727,
+    "turns": 7,
+    "error": null,
+    "sql": "WITH filtered_sales AS (\n    SELECT ss.*, s.s_city, d.d_year, d.d_dom\n    FROM store_sales ss\n    JOIN date_dim d ON d.d_date_sk = ss.ss_sold_date_sk\n    JOIN store s ON s.s_store_sk = ss.ss_store_sk\n    WHERE s.s_city IN ('Riverside', 'Fairview')\n      AND d.d_year BETWEEN 2000 AND 2002\n      AND d.d_dom BETWEEN 1 AND 2\n),\njoined AS (\n    SELECT fs.*, c.c_last_name, c.c_first_name,\n           ca_cur.ca_city AS current_city,\n           ca_sale.ca_city AS bought_city,\n           hd.hd_dep_count, hd.hd_vehicle_count\n    FROM filtered_sales fs\n    JOIN customer c ON c.c_customer_sk = fs.ss_customer_sk\n    JOIN customer_address ca_cur ON ca_cur.ca_address_sk = c.c_current_addr_sk\n    JOIN customer_address ca_sale ON ca_sale.ca_address_sk = fs.ss_addr_sk\n    JOIN household_demographics hd ON hd.hd_demo_sk = c.c_current_hdemo_sk\n    WHERE (hd.hd_dep_count = 5 OR hd.hd_vehicle_count = 3)\n      AND ca_cur.ca_city <> ca_sale.ca_city\n)\nSELECT\n    j.c_last_name,\n    j.c_first_name,\n    j.current_city AS ca_city,\n    j.bought_city AS bought_city,\n    j.ss_ticket_number,\n    SUM(j.ss_ext_sales_price) AS extended_price,\n    SUM(j.ss_ext_tax) AS extended_tax,\n    SUM(j.ss_ext_list_price) AS list_price\nFROM joined j\nGROUP BY j.c_last_name, j.c_first_name, j.current_city, j.bought_city, j.ss_ticket_number\nORDER BY j.c_last_name, j.ss_ticket_number\nLIMIT 100;"
+  },
+  "paired100-090": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 833.037941021,
+    "turns": 6,
+    "error": null,
+    "sql": "WITH all_sales AS (\n  SELECT 'store' AS channel, ss.ss_item_sk AS item_sk, ss.ss_sold_date_sk AS sold_date_sk,\n         ss.ss_quantity, ss.ss_list_price, ss.ss_quantity * ss.ss_list_price AS qty_list_price\n  FROM store_sales ss\n  JOIN date_dim d ON d.d_date_sk = ss.ss_sold_date_sk\n  WHERE d.d_year BETWEEN 2000 AND 2002\n  UNION ALL\n  SELECT 'catalog' AS channel, cs.cs_item_sk AS item_sk, cs.cs_sold_date_sk AS sold_date_sk,\n         cs.cs_quantity, cs.cs_list_price, cs.cs_quantity * cs.cs_list_price AS qty_list_price\n  FROM catalog_sales cs\n  JOIN date_dim d ON d.d_date_sk = cs.cs_sold_date_sk\n  WHERE d.d_year BETWEEN 2000 AND 2002\n  UNION ALL\n  SELECT 'web' AS channel, ws.ws_item_sk AS item_sk, ws.ws_sold_date_sk AS sold_date_sk,\n         ws.ws_quantity, ws.ws_list_price, ws.ws_quantity * ws.ws_list_price AS qty_list_price\n  FROM web_sales ws\n  JOIN date_dim d ON d.d_date_sk = ws.ws_sold_date_sk\n  WHERE d.d_year BETWEEN 2000 AND 2002\n),\nbrand_class_cat AS (\n  SELECT ii.i_brand_id, ii.i_class_id, ii.i_category_id,\n         COUNT(DISTINCT s.channel) AS channels_present\n  FROM all_sales s\n  JOIN item ii ON ii.i_item_sk = s.item_sk\n  GROUP BY ii.i_brand_id, ii.i_class_id, ii.i_category_id\n  HAVING COUNT(DISTINCT s.channel) = 3\n),\navg_sales AS (\n  SELECT ii.i_brand_id, ii.i_class_id, ii.i_category_id,\n         AVG(s.qty_list_price) AS avg_qty_list_price\n  FROM all_sales s\n  JOIN item ii ON ii.i_item_sk = s.item_sk\n  GROUP BY ii.i_brand_id, ii.i_class_id, ii.i_category_id\n),\nfeb_sales AS (\n  SELECT s.channel, ii.i_brand_id, ii.i_brand, ii.i_class_id, ii.i_class, ii.i_category_id, ii.i_category,\n         SUM(s.qty_list_price) AS february_sales,\n         COUNT(*) AS february_count\n  FROM all_sales s\n  JOIN item ii ON ii.i_item_sk = s.item_sk\n  JOIN date_dim d ON d.d_date_sk = s.sold_date_sk\n  WHERE d.d_year = 2002 AND d.d_moy = 2\n  GROUP BY s.channel, ii.i_brand_id, ii.i_brand, ii.i_class_id, ii.i_class, ii.i_category_id, ii.i_category\n),\nfiltered_feb AS (\n  SELECT f.*\n  FROM feb_sales f\n  JOIN brand_class_cat bcc ON bcc.i_brand_id = f.i_brand_id AND bcc.i_class_id = f.i_class_id AND bcc.i_category_id = f.i_category_id\n  JOIN avg_sales a ON a.i_brand_id = f.i_brand_id AND a.i_class_id = f.i_class_id AND a.i_category_id = f.i_category_id\n  WHERE f.february_sales > a.avg_qty_list_price\n)\nSELECT channel, i_brand_id AS brand_id, i_brand AS brand, i_class_id AS class_id, i_class AS class,\n       i_category_id AS category_id, i_category AS category, february_sales, february_count\nFROM filtered_feb\nORDER BY channel, brand_id, class_id, category_id\nLIMIT 100;"
+  },
+  "paired100-044": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 902.108743743,
+    "turns": 12,
+    "error": null,
+    "sql": "WITH filtered AS (\n    SELECT i.i_item_id, st.s_state,\n           ss.ss_quantity, ss.ss_list_price, ss.ss_coupon_amt, ss.ss_sales_price\n    FROM store_sales ss\n    JOIN item i ON i.i_item_sk = ss.ss_item_sk\n    JOIN store st ON st.s_store_sk = ss.ss_store_sk\n    JOIN customer c ON c.c_customer_sk = ss.ss_customer_sk\n    JOIN customer_demographics cd ON cd.cd_demo_sk = c.c_current_cdemo_sk\n    JOIN date_dim d ON d.d_date_sk = ss.ss_sold_date_sk\n    WHERE st.s_state = 'AL'\n      AND d.d_year = 2000\n      AND cd.cd_marital_status IN ('M', 'S', 'U')\n)\nSELECT i_item_id,\n       s_state,\n       CASE WHEN GROUPING(i_item_id)=0 AND GROUPING(s_state)=0 THEN 0 ELSE 1 END AS g_state,\n       AVG(ss_quantity) AS agg1,\n       AVG(ss_list_price) AS agg2,\n       AVG(ss_coupon_amt) AS agg3,\n       AVG(ss_sales_price) AS agg4\nFROM filtered\nGROUP BY GROUPING SETS ((i_item_id, s_state), (i_item_id), ())\nORDER BY i_item_id, s_state NULLS FIRST\nLIMIT 100;"
+  },
+  "paired100-092": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 854.771501467,
+    "turns": 4,
+    "error": null,
+    "sql": "WITH store_agg AS (\n    SELECT s.s_store_sk AS id,\n           SUM(ss.ss_ext_sales_price) AS sales,\n           SUM(sr.sr_return_amt) AS returns_,\n           SUM(ss.ss_net_profit) - SUM(sr.sr_net_loss) AS profit\n    FROM store_sales ss\n    JOIN date_dim d ON d.d_date_sk = ss.ss_sold_date_sk\n    JOIN store s ON s.s_store_sk = ss.ss_store_sk\n    LEFT JOIN store_returns sr ON sr.sr_store_sk = s.s_store_sk AND sr.sr_returned_date_sk = d.d_date_sk\n    WHERE d.d_date BETWEEN DATE '2002-04-22' AND DATE '2002-05-22'\n    GROUP BY s.s_store_sk\n),\ncatalog_agg AS (\n    SELECT cc.cc_call_center_sk AS id,\n           SUM(cs.cs_ext_sales_price) AS sales,\n           SUM(cr.cr_return_amount) AS returns_,\n           SUM(cs.cs_net_profit) - SUM(cr.cr_net_loss) AS profit\n    FROM catalog_sales cs\n    JOIN date_dim d ON d.d_date_sk = cs.cs_sold_date_sk\n    JOIN call_center cc ON cc.cc_call_center_sk = cs.cs_call_center_sk\n    LEFT JOIN catalog_returns cr ON cr.cr_call_center_sk = cc.cc_call_center_sk AND cr.cr_returned_date_sk = d.d_date_sk\n    WHERE d.d_date BETWEEN DATE '2002-04-22' AND DATE '2002-05-22'\n    GROUP BY cc.cc_call_center_sk\n),\nweb_agg AS (\n    SELECT wp.wp_web_page_sk AS id,\n           SUM(ws.ws_ext_sales_price) AS sales,\n           SUM(wr.wr_return_amt) AS returns_,\n           SUM(ws.ws_net_profit) - SUM(wr.wr_net_loss) AS profit\n    FROM web_sales ws\n    JOIN date_dim d ON d.d_date_sk = ws.ws_sold_date_sk\n    JOIN web_page wp ON wp.wp_web_page_sk = ws.ws_web_page_sk\n    LEFT JOIN web_returns wr ON wr.wr_web_page_sk = wp.wp_web_page_sk AND wr.wr_returned_date_sk = d.d_date_sk\n    WHERE d.d_date BETWEEN DATE '2002-04-22' AND DATE '2002-05-22'\n    GROUP BY wp.wp_web_page_sk\n),\ncombined AS (\n    SELECT 'store channel' AS channel, id, sales, returns_, profit FROM store_agg\n    UNION ALL\n    SELECT 'catalog channel', id, sales, returns_, profit FROM catalog_agg\n    UNION ALL\n    SELECT 'web channel', id, sales, returns_, profit FROM web_agg\n)\nSELECT channel,\n       id,\n       SUM(sales) AS sales,\n       SUM(returns_) AS returns_,\n       SUM(profit) AS profit\nFROM combined\nGROUP BY ROLLUP(channel, id)\nORDER BY channel, id NULLS FIRST, returns_ DESC\nLIMIT 100;"
+  },
+  "paired100-019": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 949.56763186,
+    "turns": 12,
+    "error": null,
+    "sql": "SELECT c.c_customer_id,\n       c.c_last_name || ', ' || c.c_first_name AS name\nFROM customer c\nJOIN customer_address ca ON ca.ca_address_sk = c.c_current_addr_sk\nJOIN household_demographics hd ON hd.hd_demo_sk = c.c_current_hdemo_sk\nJOIN income_band ib ON ib.ib_income_band_sk = hd.hd_income_band_sk\nJOIN store_returns sr ON sr.sr_cdemo_sk = c.c_current_cdemo_sk\nWHERE ca.ca_city = 'Harmony'\n  AND ib.ib_lower_bound >= 100000\n  AND ib.ib_upper_bound <= 150000\nORDER BY c.c_customer_id\nLIMIT 100;"
+  },
+  "paired100-035": {
+    "status": "no_sql",
+    "correct": false,
+    "latency_s": null,
+    "turns": 15,
+    "error": null,
+    "sql": "SELECT * FROM catalog_returns LIMIT 1;"
+  },
+  "paired100-059": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 1022.74373961,
+    "turns": 15,
+    "error": null,
+    "sql": "WITH spec_manufacters AS (\n    SELECT DISTINCT i_manufact_id\n    FROM item\n    WHERE i_manufact_id BETWEEN 207 AND 247\n      AND (\n        (LOWER(i_color) IN ('powder','khaki')\n         AND LOWER(i_units) IN ('ounce','oz')\n         AND LOWER(i_size) IN ('medium','extra large'))\n        OR\n        (LOWER(i_color) IN ('brown','honeydew')\n         AND LOWER(i_units) IN ('bunch','ton')\n         AND LOWER(i_size) IN ('n/a','small'))\n        OR\n        (LOWER(i_color) IN ('midnight','snow')\n         AND LOWER(i_units) IN ('pallet','gross')\n         AND LOWER(i_size) IN ('medium','extra large'))\n        OR\n        (LOWER(i_color) IN ('cyan','papaya')\n         AND LOWER(i_units) IN ('cup','dram')\n         AND LOWER(i_size) IN ('n/a','small'))\n        OR\n        (LOWER(i_color) IN ('floral','deep')\n         AND LOWER(i_units) IN ('n/a','dozen')\n         AND LOWER(i_size) IN ('petite','large'))\n        OR\n        (LOWER(i_color) IN ('light','cornflower')\n         AND LOWER(i_units) IN ('box','pound')\n         AND LOWER(i_size) IN ('medium','extra large'))\n        OR\n        (LOWER(i_color) IN ('orange','frosted')\n         AND LOWER(i_units) IN ('each','tbl')\n         AND LOWER(i_size) IN ('petite','large'))\n        OR\n        (LOWER(i_color) IN ('forest','ghost')\n         AND LOWER(i_units) IN ('lb','bundle')\n         AND LOWER(i_size) IN ('medium','extra large'))\n      )\n),\nfinal_items AS (\n    SELECT DISTINCT i_product_name\n    FROM item\n    WHERE i_manufact_id BETWEEN 207 AND 247\n      AND i_manufact_id IN (SELECT i_manufact_id FROM spec_manufacters)\n)\nSELECT i_product_name\nFROM final_items\nORDER BY i_product_name ASC\nLIMIT 100;"
+  },
+  "paired100-067": {
+    "status": "answered",
+    "correct": true,
+    "latency_s": 1032.180295525,
+    "turns": 9,
+    "error": null,
+    "sql": "WITH ss AS (\n    SELECT ss.*\n    FROM store_sales ss\n    JOIN date_dim d ON d.d_date_sk = ss.ss_sold_date_sk\n    WHERE d.d_year = 2002 AND d.d_moy = 2\n),\nsr AS (\n    SELECT sr.*\n    FROM store_returns sr\n    JOIN date_dim d ON d.d_date_sk = sr.sr_returned_date_sk\n    WHERE d.d_year = 2002 AND d.d_moy BETWEEN 2 AND 8\n),\ncs AS (\n    SELECT cs.*\n    FROM catalog_sales cs\n    JOIN date_dim d ON d.d_date_sk = cs.cs_sold_date_sk\n    WHERE d.d_year = 2002 AND d.d_moy BETWEEN 2 AND 8\n)\nSELECT i.i_item_id,\n       i.i_item_desc,\n       s.s_store_id,\n       s.s_store_name,\n       SUM(ss.ss_net_profit) AS ss_net_profit,\n       SUM(sr.sr_net_loss) AS sr_net_loss,\n       SUM(cs.cs_net_profit) AS cs_net_profit\nFROM ss ss\nJOIN sr sr ON ss.ss_ticket_number = sr.sr_ticket_number\n            AND ss.ss_customer_sk = sr.sr_customer_sk\n            AND ss.ss_item_sk = sr.sr_item_sk\nJOIN cs cs ON cs.cs_bill_customer_sk = sr.sr_customer_sk\n            AND cs.cs_item_sk = sr.sr_item_sk\nJOIN store s ON s.s_store_sk = ss.ss_store_sk\nJOIN item i ON i.i_item_sk = ss.ss_item_sk\nGROUP BY i.i_item_id, i.i_item_desc, s.s_store_id, s.s_store_name\nORDER BY i.i_item_id, i.i_item_desc, s.s_store_id, s.s_store_name\nLIMIT 100;"
+  },
+  "paired100-043": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 1225.782318187,
+    "turns": 15,
+    "error": null,
+    "sql": "WITH market_stores AS (\n    SELECT s_store_sk, s_store_name, s_zip\n    FROM store\n    WHERE s_market_id = 1\n),\neligible_customers AS (\n    SELECT c.c_customer_sk, c.c_first_name, c.c_last_name, ca.ca_zip, ca.ca_country\n    FROM customer c\n    JOIN customer_address ca ON ca.ca_address_sk = c.c_current_addr_sk\n    JOIN market_stores ms ON ca.ca_zip = ms.s_zip\n    WHERE c.c_birth_country IS NOT NULL\n      AND ca.ca_country IS NOT NULL\n      AND c.c_birth_country <> ca.ca_country\n),\nmoccasin_sales AS (\n    SELECT ss.ss_customer_sk, ss.ss_store_sk, ss.ss_ticket_number, ss.ss_net_paid, ss.ss_sold_date_sk\n    FROM store_sales ss\n    JOIN item i ON i.i_item_sk = ss.ss_item_sk\n    JOIN market_stores ms ON ss.ss_store_sk = ms.s_store_sk\n    WHERE i.i_color = 'moccasin'\n),\nreturns_for_sales AS (\n    SELECT sr.sr_customer_sk, sr.sr_store_sk, sr.sr_ticket_number, sr.sr_returned_date_sk\n    FROM store_returns sr\n    JOIN market_stores ms ON sr.sr_store_sk = ms.s_store_sk\n),\nmatched AS (\n    SELECT ms.ss_customer_sk, ms.ss_store_sk, ms.ss_net_paid\n    FROM moccasin_sales ms\n    JOIN returns_for_sales rf\n      ON ms.ss_customer_sk = rf.sr_customer_sk\n     AND ms.ss_store_sk = rf.sr_store_sk\n     AND ms.ss_ticket_number = rf.sr_ticket_number\n    JOIN date_dim d_sale ON d_sale.d_date_sk = ms.ss_sold_date_sk\n    JOIN date_dim d_return ON d_return.d_date_sk = rf.sr_returned_date_sk\n    WHERE d_return.d_date > d_sale.d_date\n),\ngrouped AS (\n    SELECT ec.c_customer_sk, ec.c_first_name, ec.c_last_name, ms.s_store_sk, ms.s_store_name,\n           SUM(m.ss_net_paid) AS total_net_paid\n    FROM eligible_customers ec\n    JOIN market_stores ms ON ec.ca_zip = ms.s_zip\n    JOIN matched m ON m.ss_customer_sk = ec.c_customer_sk AND m.ss_store_sk = ms.s_store_sk\n    GROUP BY ec.c_customer_sk, ec.c_first_name, ec.c_last_name, ms.s_store_sk, ms.s_store_name\n),\navg_total AS (\n    SELECT AVG(total_net_paid) AS avg_total FROM grouped\n)\nSELECT g.c_last_name, g.c_first_name, g.s_store_name, g.total_net_paid\nFROM grouped g\nCROSS JOIN avg_total a\nWHERE g.total_net_paid > 0.05 * a.avg_total\nORDER BY g.c_last_name, g.c_first_name, g.s_store_name;"
+  },
+  "paired100-081": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 1190.040148062,
+    "turns": 4,
+    "error": "no_such_column",
+    "sql": "WITH cs_ui_items AS (\n    SELECT cs.i_item_sk\n    FROM catalog_sales cs\n    JOIN catalog_returns cr\n        ON cr.cr_order_number = cs.cs_order_number\n       AND cr.cr_item_sk = cs.cs_item_sk\n    GROUP BY cs.i_item_sk\n    HAVING SUM(cs.cs_ext_list_price) > 2 * SUM(cr.cr_refunded_cash + cr.cr_reversed_charge + cr.cr_store_credit)\n),\nstore_cross AS (\n    SELECT \n        ss.ss_item_sk,\n        i.i_item_desc,\n        i.i_color,\n        i.i_current_price,\n        ss.ss_wholesale_cost,\n        ss.ss_list_price,\n        ss.ss_coupon_amt,\n        ss.ss_sold_date_sk,\n        ss.ss_store_sk,\n        ss.ss_customer_sk,\n        ca.ca_street_number,\n        ca.ca_street_name,\n        ca.ca_city,\n        ca.ca_zip,\n        cd.cd_marital_status AS cd_curr_marital,\n        cr_cd.cd_marital_status AS cd_ret_marital\n    FROM store_sales ss\n    JOIN item i ON i.i_item_sk = ss.ss_item_sk\n    JOIN store_returns sr \n        ON sr.sr_ticket_number = ss.ss_ticket_number\n       AND sr.sr_item_sk = ss.ss_item_sk\n    JOIN customer c ON c.c_customer_sk = ss.ss_customer_sk\n    JOIN customer_address ca ON ca.ca_address_sk = c.c_current_addr_sk\n    JOIN customer_demographics cd ON cd.cd_demo_sk = c.c_current_cdemo_sk\n    JOIN customer_demographics cr_cd ON cr_cd.cd_demo_sk = sr.cr_returning_cdemo_sk\n    JOIN cs_ui_items cui ON cui.i_item_sk = i.i_item_sk\n    WHERE i.i_color IN ('magenta', 'burnished', 'plum', 'thistle', 'maroon', 'cyan')\n      AND i.i_current_price >= 80 AND i.i_current_price <= 89\n      AND cd.cd_marital_status <> cr_cd.cd_marital_status\n),\ncross_agg AS (\n    SELECT \n        i_item_desc AS product_name,\n        i_item_sk AS item,\n        s.s_store_name AS store_name,\n        s.s_zip AS store_zip,\n        ca.ca_street_number AS b_street_number,\n        ca.ca_street_name AS street_name,\n        ca.ca_city AS city,\n        ca.ca_zip AS zip,\n        d.d_year AS year_,\n        COUNT(*) AS cnt,\n        SUM(ss_wholesale_cost) AS sum_wholesale,\n        SUM(ss_list_price) AS sum_list,\n        SUM(ss_coupon_amt) AS sum_coupon\n    FROM store_cross sc\n    JOIN store s ON s.s_store_sk = sc.ss_store_sk\n    JOIN date_dim d ON d.d_date_sk = sc.ss_sold_date_sk\n    JOIN customer_address ca ON ca.ca_address_sk = sc.c_current_addr_sk  -- note: c_current_addr_sk not stored in store_cross; we need to include ca in store_cross\n    GROUP BY i_item_desc, i_item_sk, s.s_store_name, s.s_zip,\n             ca.ca_street_number, ca.ca_street_name, ca.ca_city, ca.ca_zip, d.d_year\n),\nyearly AS (\n    SELECT \n        item,\n        store_name,\n        store_zip,\n        year_,\n        cnt,\n        SUM(sum_wholesale) FILTER (WHERE year_ = 1999) AS s11,\n        SUM(sum_list) FILTER (WHERE year_ = 1999) AS s21,\n        SUM(sum_coupon) FILTER (WHERE year_ = 1999) AS s31,\n        SUM(sum_wholesale) FILTER (WHERE year_ = 2000) AS s12,\n        SUM(sum_list) FILTER (WHERE year_ = 2000) AS s22,\n        SUM(sum_coupon) FILTER (WHERE year_ = 2000) AS s32\n    FROM cross_agg\n    GROUP BY item, store_name, store_zip, year_\n),\nfinal_join AS (\n    SELECT \n        c1.product_name,\n        c1.store_name,\n        c1.store_zip,\n        c1.b_street_number,\n        c1.street_name,\n        c1.city,\n        c1.zip,\n        c1.year_ AS cs1syear,\n        c1.cnt AS cs1cnt,\n        c1.s11, c1.s21, c1.s31,\n        c2.s12, c2.s22, c2.s32,\n        c2.year_ AS syear,\n        c2.cnt AS cnt\n    FROM yearly c1\n    JOIN yearly c2\n        ON c1.item = c2.item\n       AND c1.store_name = c2.store_name\n       AND c1.store_zip = c2.store_zip\n       AND c1.year_ = 1999 AND c2.year_ = 2000\n       AND c2.cnt <= c1.cnt\n)\nSELECT \n    product_name,\n    store_name,\n    store_zip,\n    b_street_number,\n    street_name,\n    city,\n    zip,\n    cs1syear,\n    cs1cnt,\n    s11, s21, s31,\n    s12, s22, s32,\n    syear,\n    cnt\nFROM final_join\nORDER BY product_name, store_name, cnt;"
+  },
+  "paired100-051": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 1295.046365665,
+    "turns": 15,
+    "error": null,
+    "sql": "SELECT ss_customer_sk,\n       SUM((ss_quantity - COALESCE(sr_return_quantity, 0)) * ss_sales_price) AS net_sum\nFROM store_sales AS ss\nJOIN store_returns AS sr ON ss.ss_ticket_number = sr.sr_ticket_number\nJOIN reason AS r ON sr.sr_reason_sk = r.r_reason_sk\nWHERE r.r_reason_desc = 'Gift exchange'\nGROUP BY ss_customer_sk\nORDER BY net_sum ASC NULLS FIRST, ss_customer_sk ASC NULLS FIRST\nLIMIT 100;"
+  },
+  "paired100-056": {
+    "status": "no_sql",
+    "correct": false,
+    "latency_s": null,
+    "turns": 15,
+    "error": null,
+    "sql": "SELECT c_customer_sk, c_last_name FROM customer LIMIT 10;"
+  },
+  "paired100-027": {
+    "status": "no_sql",
+    "correct": false,
+    "latency_s": null,
+    "turns": 15,
+    "error": null,
+    "sql": "SELECT i_product_name, AVG(ss_net_profit) AS item_avg_profit\nFROM store_sales s\nJOIN item i ON i.i_item_sk = s.ss_item_sk\nWHERE s.ss_store_sk = 58\nGROUP BY i.i_item_sk, i.i_product_name\nHAVING AVG(ss_net_profit) > 0\nORDER BY item_avg_profit DESC\nLIMIT 10;"
+  },
+  "paired100-029": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 1389.216819979,
+    "turns": 13,
+    "error": null,
+    "sql": "WITH sales AS (\n  SELECT cs.cs_item_sk AS item_sk,\n         cs.cs_warehouse_sk AS warehouse_sk,\n         cs.cs_ext_sales_price AS sales_ext,\n         cs.cs_order_number AS order_number,\n         d.d_date AS sale_date\n  FROM catalog_sales cs\n  JOIN date_dim d ON d.d_date_sk = cs.cs_sold_date_sk\n  WHERE cs.cs_sales_price BETWEEN 0.99 AND 1.49\n    AND d.d_date BETWEEN DATE '2000-09-30' AND DATE '2000-11-29'\n),\nreturns_agg AS (\n  SELECT cr.cr_item_sk AS item_sk,\n         cr.cr_order_number AS order_number,\n         SUM(cr.cr_refunded_cash) AS total_refund\n  FROM catalog_returns cr\n  JOIN date_dim dt ON dt.d_date_sk = cr.cr_returned_date_sk\n  WHERE dt.d_date BETWEEN DATE '2000-09-30' AND DATE '2000-11-29'\n  GROUP BY cr.cr_item_sk, cr.cr_order_number\n),\nsales_with_refund AS (\n  SELECT s.item_sk,\n         s.warehouse_sk,\n         s.sales_ext,\n         s.sale_date,\n         COALESCE(r.total_refund, 0) AS total_refund\n  FROM sales s\n  LEFT JOIN returns_agg r\n    ON s.item_sk = r.item_sk\n   AND s.order_number = r.order_number\n),\nnet_sales AS (\n  SELECT item_sk,\n         warehouse_sk,\n         CASE WHEN sale_date < DATE '2000-10-30' THEN 'before' ELSE 'after' END AS period,\n         sales_ext - total_refund AS net_amount\n  FROM sales_with_refund\n)\nSELECT w.w_state AS state,\n       ns.item_sk AS item_id,\n       SUM(CASE WHEN ns.period = 'before' THEN ns.net_amount ELSE 0 END) AS net_sales_before,\n       SUM(CASE WHEN ns.period = 'after' THEN ns.net_amount ELSE 0 END) AS net_sales_after\nFROM net_sales ns\nJOIN warehouse w ON w.w_warehouse_sk = ns.warehouse_sk\nGROUP BY w.w_state, ns.item_sk\nORDER BY w.w_state, ns.item_sk\nLIMIT 100;"
+  },
+  "paired100-068": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 1375.942758423,
+    "turns": 15,
+    "error": null,
+    "sql": "WITH target_zips AS (\n  SELECT ca_zip\n  FROM customer_address ca\n  JOIN customer c ON c.c_current_addr_sk = ca.ca_address_sk\n  WHERE ca_zip IN ('85669','86197','88274','83405','86475','85392','85460','80348','81792')\n),\nregion_pref AS (\n  SELECT LEFT(ca_zip,2) AS region, COUNT(DISTINCT c.c_customer_sk) AS pref_cnt\n  FROM customer_address ca\n  JOIN customer c ON c.c_current_addr_sk = ca.ca_address_sk\n  WHERE c.c_preferred_cust_flag = 'Y'\n    AND ca_zip IS NOT NULL\n  GROUP BY region\n),\nqualifying_regions AS (\n  SELECT r.region\n  FROM region_pref r\n  JOIN target_zips tz ON LEFT(tz.ca_zip,2) = r.region\n  WHERE r.pref_cnt > 10\n),\nstore_in_regions AS (\n  SELECT s.s_store_sk, s.s_store_name, LEFT(s.s_zip,2) AS region\n  FROM store s\n  JOIN qualifying_regions qr ON LEFT(s.s_zip,2) = qr.region\n),\nquarter_profit AS (\n  SELECT ss.ss_store_sk, SUM(ss.ss_net_profit) AS profit\n  FROM store_sales ss\n  JOIN date_dim d ON d.d_date_sk = ss.ss_sold_date_sk\n  WHERE d.d_year = 1999 AND d.d_qoy = 2\n  GROUP BY ss.ss_store_sk\n)\nSELECT sr.s_store_name, COALESCE(qp.profit, 0) AS total_net_profit\nFROM store_in_regions sr\nLEFT JOIN quarter_profit qp ON qp.ss_store_sk = sr.s_store_sk\nORDER BY sr.s_store_name\nLIMIT 100;"
+  },
+  "paired100-001": {
+    "status": "no_sql",
+    "correct": false,
+    "latency_s": null,
+    "turns": 15,
+    "error": null,
+    "sql": "WITH base AS (\n  SELECT i.i_category_id, i.i_category, i.i_class_id, i.i_class,\n         ss.ss_net_profit, ss.ss_ext_sales_price\n  FROM store_sales ss\n  JOIN store s ON ss.ss_store_sk = s.s_store_sk\n  JOIN date_dim d ON ss.ss_sold_date_sk = d.d_date_sk\n  JOIN item i ON ss.ss_item_sk = i.i_item_sk\n  WHERE d.d_year = 2000 AND s.s_state = 'TN'\n),\nlevel2 AS (\n  SELECT i_category_id, i_category, i_class_id, i_class,\n         SUM(ss_net_profit) AS net_profit,\n         SUM(ss_ext_sales_price) AS ext_sales,\n         SUM(ss_net_profit) / NULLIF(SUM(ss_ext_sales_price),0) AS gross_margin\n  FROM base\n  GROUP BY i_category_id, i_category, i_class_id, i_class\n),\nlevel1 AS (\n  SELECT i_category_id, i_category,\n         SUM(ss_net_profit) AS net_profit,\n         SUM(ss_ext_sales_price) AS ext_sales,\n         SUM(ss_net_profit) / NULLIF(SUM(ss_ext_sales_price),0) AS gross_margin\n  FROM base\n  GROUP BY i_category_id, i_category\n),\nlevel0 AS (\n  SELECT SUM(ss_net_profit) AS net_profit,\n         SUM(ss_ext_sales_price) AS ext_sales,\n         SUM(ss_net_profit) / NULLIF(SUM(ss_ext_sales_price),0) AS gross_margin\n  FROM base\n),\nrank2 AS (\n  SELECT l2.*,\n         RANK() OVER (PARTITION BY i_category_id ORDER BY gross_margin ASC) AS rank_within_parent\n  FROM level2 l2\n),\nrank1 AS (\n  SELECT l1.*,\n         RANK() OVER (ORDER BY gross_margin ASC) AS rank_within_parent\n  FROM level1 l1\n),\nrank0 AS (\n  SELECT l0.*,\n         RANK() OVER (ORDER BY gross_margin ASC) AS rank_within_parent\n  FROM level0 l0\n),\nfinal AS (\n  SELECT gross_margin, i_category, i_class, 2 AS lochierarchy, rank_within_parent\n  FROM rank2\n  UNION ALL\n  SELECT gross_margin, i_category, NULL AS i_class, 1 AS lochierarchy, rank_within_parent\n  FROM rank1\n  UNION ALL\n  SELECT gross_margin, NULL AS i_category, NULL AS i_class, 0 AS lochierarchy, rank_within_parent\n  FROM rank0\n)\nSELECT gross_margin, i_category, i_class, lochierarchy, rank_within_parent\nFROM final\nORDER BY lochierarchy DESC,\n         CASE WHEN lochierarchy = 2 THEN i_category END,\n         rank_within_parent\nLIMIT 30;"
+  },
+  "paired100-095": {
+    "status": "no_sql",
+    "correct": false,
+    "latency_s": null,
+    "turns": 15,
+    "error": null,
+    "sql": "WITH filtered AS (\n  SELECT\n    w.w_warehouse_name,\n    w.w_warehouse_sq_ft,\n    w.w_city,\n    w.w_county,\n    w.w_state,\n    w.w_country,\n    d.d_year,\n    d.d_moy,\n    cs.cs_ext_sales_price AS sales_price_qty,\n    cs.cs_net_paid AS net_paid\n  FROM catalog_sales cs\n  JOIN date_dim d ON d.d_date_sk = cs.cs_sold_date_sk\n  JOIN time_dim t ON t.t_time_sk = cs.cs_sold_time_sk\n  JOIN ship_mode sm ON sm.sm_ship_mode_sk = cs.cs_ship_mode_sk\n  JOIN warehouse w ON w.w_warehouse_sk = cs.cs_warehouse_sk\n  WHERE d.d_year = 2002\n    AND t.t_hour BETWEEN 13 AND 21\n    AND sm.sm_carrier IN ('MSC','FEDEX')\n  UNION ALL\n  SELECT\n    w.w_warehouse_name,\n    w.w_warehouse_sq_ft,\n    w.w_city,\n    w.w_county,\n    w.w_state,\n    w.w_country,\n    d.d_year,\n    d.d_moy,\n    ws.ws_ext_sales_price AS sales_price_qty,\n    ws.ws_net_paid AS net_paid\n  FROM web_sales ws\n  JOIN date_dim d ON d.d_date_sk = ws.ws_sold_date_sk\n  JOIN time_dim t ON t.t_time_sk = ws.ws_sold_time_sk\n  JOIN ship_mode sm ON sm.sm_ship_mode_sk = ws.ws_ship_mode_sk\n  JOIN warehouse w ON w.w_warehouse_sk = ws.ws_warehouse_sk\n  WHERE d.d_year = 2002\n    AND t.t_hour BETWEEN 13 AND 21\n    AND sm.sm_carrier IN ('MSC','FEDEX')\n),\nmonthly AS (\n  SELECT\n    w_warehouse_name,\n    w_warehouse_sq_ft,\n    w_city,\n    w_county,\n    w_state,\n    w_country,\n    d_year,\n    d_moy,\n    SUM(sales_price_qty) AS total_sales,\n    SUM(sales_price_qty) / w_warehouse_sq_ft AS total_sales_per_sqft,\n    SUM(net_paid) AS total_net_paid\n  FROM filtered\n  GROUP BY w_warehouse_name, w_warehouse_sq_ft, w_city, w_county, w_state, w_country, d_year, d_moy\n)\nSELECT *\nFROM monthly\nORDER BY w_warehouse_name, d_year, d_moy\nLIMIT 20;"
+  },
+  "paired100-061": {
+    "status": "answered",
+    "correct": false,
+    "latency_s": 1521.88380159,
+    "turns": 9,
+    "error": null,
+    "sql": "WITH sep2001 AS (\n    SELECT d_date_sk\n    FROM date_dim\n    WHERE d_date BETWEEN DATE '2001-09-01' AND DATE '2001-09-30'\n),\ncatalog_sales_agg AS (\n    SELECT cs.cs_item_sk,\n           SUM(cs.cs_quantity) AS total_qty,\n           SUM(cs.cs_net_paid) AS total_net_paid\n    FROM catalog_sales cs\n    JOIN sep2001 sd ON sd.d_date_sk = cs.cs_sold_date_sk\n    WHERE cs.cs_net_profit > 1\n      AND cs.cs_net_paid > 0\n      AND cs.cs_quantity > 0\n    GROUP BY cs.cs_item_sk\n),\ncatalog_returns_agg AS (\n    SELECT cr.cr_item_sk,\n           SUM(cr.cr_return_quantity) AS return_qty,\n           SUM(cr.cr_return_amount) AS return_amt\n    FROM catalog_returns cr\n    JOIN sep2001 sd ON sd.d_date_sk = cr.cr_returned_date_sk\n    WHERE cr.cr_return_amount > 10000\n    GROUP BY cr.cr_item_sk\n),\ncatalog_items AS (\n    SELECT i.i_item_id AS item_id,\n           'catalog' AS channel,\n           cs.total_qty,\n           cs.total_net_paid,\n           cr.return_qty,\n           cr.return_amt\n    FROM catalog_sales_agg cs\n    JOIN catalog_returns_agg cr ON cr.cr_item_sk = cs.cs_item_sk\n    JOIN item i ON i.i_item_sk = cs.cs_item_sk\n),\nstore_sales_agg AS (\n    SELECT ss.ss_item_sk,\n           SUM(ss.ss_quantity) AS total_qty,\n           SUM(ss.ss_net_paid) AS total_net_paid\n    FROM store_sales ss\n    JOIN sep2001 sd ON sd.d_date_sk = ss.ss_sold_date_sk\n    WHERE ss.ss_net_profit > 1\n      AND ss.ss_net_paid > 0\n      AND ss.ss_quantity > 0\n    GROUP BY ss.ss_item_sk\n),\nstore_returns_agg AS (\n    SELECT sr.sr_item_sk,\n           SUM(sr.sr_return_quantity) AS return_qty,\n           SUM(sr.sr_return_amt) AS return_amt\n    FROM store_returns sr\n    JOIN sep2001 sd ON sd.d_date_sk = sr.sr_returned_date_sk\n    WHERE sr.sr_return_amt > 10000\n    GROUP BY sr.sr_item_sk\n),\nstore_items AS (\n    SELECT i.i_item_id AS item_id,\n           'store' AS channel,\n           ss.total_qty,\n           ss.total_net_paid,\n           sr.return_qty,\n           sr.return_amt\n    FROM store_sales_agg ss\n    JOIN store_returns_agg sr ON sr.sr_item_sk = ss.ss_item_sk\n    JOIN item i ON i.i_item_sk = ss.ss_item_sk\n),\nweb_sales_agg AS (\n    SELECT ws.ws_item_sk,\n           SUM(ws.ws_quantity) AS total_qty,\n           SUM(ws.ws_net_paid) AS total_net_paid\n    FROM web_sales ws\n    JOIN sep2001 sd ON sd.d_date_sk = ws.ws_sold_date_sk\n    WHERE ws.ws_net_profit > 1\n      AND ws.ws_net_paid > 0\n      AND ws.ws_quantity > 0\n    GROUP BY ws.ws_item_sk\n),\nweb_returns_agg AS (\n    SELECT wr.wr_item_sk,\n           SUM(wr.wr_return_quantity) AS return_qty,\n           SUM(wr.wr_return_amt) AS return_amt\n    FROM web_returns wr\n    JOIN sep2001 sd ON sd.d_date_sk = wr.wr_returned_date_sk\n    WHERE wr.wr_return_amt > 10000\n    GROUP BY wr.wr_item_sk\n),\nweb_items AS (\n    SELECT i.i_item_id AS item_id,\n           'web' AS channel,\n           ws.total_qty,\n           ws.total_net_paid,\n           wr.return_qty,\n           wr.return_amt\n    FROM web_sales_agg ws\n    JOIN web_returns_agg wr ON wr.wr_item_sk = ws.ws_item_sk\n    JOIN item i ON i.i_item_sk = ws.ws_item_sk\n),\nall_items AS (\n    SELECT * FROM catalog_items\n    UNION ALL\n    SELECT * FROM store_items\n    UNION ALL\n    SELECT * FROM web_items\n),\nranked_items AS (\n    SELECT\n        channel,\n        item_id,\n        total_qty,\n        total_net_paid,\n        return_qty,\n        return_amt,\n        (return_qty::DECIMAL / NULLIF(total_qty,0)) AS unit_ratio,\n        (return_amt::DECIMAL / NULLIF(total_net_paid,0)) AS money_ratio\n    FROM all_items\n),\nranked AS (\n    SELECT\n        channel,\n        item_id,\n        unit_ratio,\n        money_ratio,\n        ROW_NUMBER() OVER (PARTITION BY channel ORDER BY unit_ratio ASC) AS unit_rank,\n        ROW_NUMBER() OVER (PARTITION BY channel ORDER BY money_ratio ASC) AS money_rank\n    FROM ranked_items\n),\nfiltered AS (\n    SELECT\n        channel,\n        item_id,\n        unit_ratio AS return_ratio,\n        unit_rank AS return_rank,\n        money_rank AS currency_rank\n    FROM ranked\n    WHERE unit_rank <= 10 OR money_rank <= 10\n)\nSELECT channel, item_id, return_ratio, return_rank, currency_rank\nFROM filtered\nORDER BY channel, return_rank, currency_rank, item_id\nLIMIT 100;"
+  },
+  "paired100-093": {
+    "status": "no_sql",
+    "correct": false,
+    "latency_s": null,
+    "turns": 15,
+    "error": null,
+    "sql": "PRAGMA table_info(web_page);"
+  }
+}

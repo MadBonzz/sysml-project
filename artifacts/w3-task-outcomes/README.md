@@ -1,9 +1,0 @@
-# Question-level results for the Perlmutter W3 campaign
-
-[index.csv](index.csv) lists one row per trace directory with benchmark arrivals. The 33 runs contain 42,337 arrivals, including the interrupted staging run and failed or timed-out model runs. A Slurm allocation can contain several arms, so use the full run name as the key. Question IDs can repeat across runs.
-
-[metrics/](metrics/) contains one compressed CSV per run. Each row gives the workload question ID, terminal status, worker, correct-final-SQL flag, arrival-to-final-reply latency in seconds, turn count, token counters and recorded database timing. The final column contains the generated SQL for answered questions. Unfinished arrivals retain their own rows. Only an answered task can contribute a correct final SQL. Latency is blank for other statuses. Turn-level counters are summed only when all recorded turns provide the field. The timing and token columns describe the schedule that actually ran.
-
-The team archive at `/global/cfs/cdirs/m4999/team19/shared/w3-router-pilot-1k/task-outcomes/` also contains a compressed JSONL for each run with the generated SQL, grader outcome, per-turn measurements and recorded timestamps. [SHA256SUMS](SHA256SUMS) covers the shared JSONLs, public metrics files and index. The [exporter](../../src/w3/export_task_outcomes.py) accepts the parent directory of raw trace directories and an output directory.
-
-The [December launcher sources](december-launch-sources.tar.gz) retain the Python, shell and Slurm files under their original lane names for the model, repeat-factor, embedding and serving-topology experiments. Extract into a staging directory to inspect a historical version. The [reproduction guides](../../src/w3/REPRODUCE.md) identify the required databases, runtime environments, models and plans.

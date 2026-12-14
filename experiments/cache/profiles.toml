@@ -1,0 +1,29 @@
+[profiles.gold100]
+extends = "semantic"
+gold = 100
+run = "62262467"
+
+[profiles.vram-staging]
+extends = "semantic"
+delivery = "vram"
+run = "62262239"
+
+[profiles.preformat]
+extends = "semantic"
+preformat = true
+run = "62262862"
+
+[profiles.broad-cache]
+extends = "substitution"
+sql_policy = "parsed"
+run = "62554329-truncated-canonical-substitute"
+
+[profiles.timeout90]
+extends = "broad-cache"
+sql_timeout = 90
+run = "62560805-truncated-canonical-substitute"
+
+[profiles.broad-cache-40]
+extends = "timeout90"
+rate = 40
+run = "62672784-truncated-canonical-substitute"

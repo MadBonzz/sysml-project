@@ -1,101 +1,94 @@
 # Agent-aware SQL serving
 
-This Cornell SysML project measures how a four-GPU SQL-agent service can reuse database results, demonstration prefixes and decoding history across a stream of analytical questions. An open-loop client sends W3 questions to a CPU router. Each assigned agent issues model and DuckDB tool calls until it returns SQL or exhausts its turn budget. An execution grader compares the result to the reference rows.
+Cornell CS 5470 · Team 19 · Aryan Patel, Aditya Chandak, Uday Tyagi and Shourya Jain
 
-**What worked best depended on the objective.** On the original 1,000 questions, semantic routing and CPU preformatting reduced median arrival-to-final-reply time from **26.1 s to 9.3 s**, while correct answers fell from 124 to 103. Three-shot Qwen3-14B with thinking delivered **414 correct in 33.5 s median**, answering all 1,000. Granite three-shot with thinking delivered 433 correct before its allocation expired, with 829 answered and a 2,192 s median among those answers. [Full results and comparison caveats](agent_summary.md)
+When an agent asks a database a sequence of questions, where should the system reuse work? We measured three places where time goes — SQL execution, prompt processing and token generation. We then studied when a slower model earns enough additional correct answers to justify its queue.
 
-## Research questions and measured results
+**Start with the [experiment history](experiments/README.md)** for the sequence of decisions, the [results table](experiments/results/summary.csv) for comparisons, or the [detailed analysis](experiments/agent_summary.md) for matched questions, cache counters and limitations.
 
-| Research question | Observation on the measured workloads |
+## What we measured
+
+These are selected replays of the same 1,000 W3 tasks at 60 arrivals/minute. Correctness means execution agreement with reference rows. Latency runs from arrival to the final model reply among tasks producing SQL. Grading happens afterwards. Counts include missing answers in the denominator.
+
+| Configuration | Correct / 1,000 | Median | p95 |
+|---|---:|---:|---:|
+| Random assignment, Qwen3-8B | 124 | 26.1 s | 197.0 s |
+| Semantic routing | 130 | 16.6 s | 204.1 s |
+| Semantic routing and CPU preformatting | 103 | 9.3 s | 74.8 s |
+| Qwen3-8B, reasoning and three examples | 346 | 37.3 s | 95.7 s |
+| Same model with EXPLAIN and schema repair | 357 | 50.8 s | 171.8 s |
+| Qwen3-14B on 80 GB GPUs | 414 | 33.5 s | 103.9 s |
+| Two Qwen and two Granite workers, throughput balancing | 425 | 368.0 s | 912.6 s |
+| Same pool, dynamic accuracy gain | 403 | 309.5 s | 1,055.8 s |
+
+The mixed pool with throughput balancing solved 11 more tasks than four 14B workers and took about 11 times as long at the median. Hardware, cache scope and model choice differ. The early runs also had a drain deadline. These single replays show a tradeoff, and comparisons across rows cannot isolate every mechanism.
+
+## Repository structure
+
+All experiment code and recorded measurements live under [experiments/](experiments/). The root contains the project entry point documentation, PostgreSQL package metadata, lockfile and Compose configuration.
+
+| Directory | Contents |
 |---|---|
-| Can semantically similar requests benefit from worker-local state? | Random → semantic routing raised DB hits from 13.82% to 15.55% and cut median latency from 26.1 s to 16.6 s. The p95 rose from 197.0 s to 204.1 s. |
-| Which SQL results should the broker reuse, and when should it prepare them? | Preformatting catalog entries brought the median to 9.3 s and p95 to 74.8 s. Seeding the first 100 tasks with verified SQL instead yielded 195 correct, versus 130 for ordinary semantic routing. |
-| Can examples improve accuracy while retaining useful prompt prefixes? | The three-example control got 248 correct with 76.7% first-turn prefix reuse. Frequency admission plus near-equivalent substitution reached 83.7% reuse and cut median latency from 122.5 s to 95.5 s, with 229 correct. |
-| How do model, workload repetition and serving topology change that tradeoff? | Across 3,000-task streams with 2×, 4× and 8× repetition, Qwen3-8B medians were 22.6, 22.1 and 23.2 s. On the original pilot, mixed Qwen/Granite routing and two-prefill/two-decode serving both took about 295 s median. |
-| Does better embedding retrieval improve the live agent? | Using Qwen Q4 throughout routing, SQL retrieval and example selection returned 335 correct in 41.7 s median. The MiniLM reasoning control returned 346 in 37.3 s. |
-
-The [campaign inventory](artifacts/w3-task-outcomes/index.csv) covers 33 runs and 42,337 recorded arrivals. [Question-level data](artifacts/w3-task-outcomes/metrics/) includes generated SQL, grades and timings. Medians above cover answered questions and exclude grading. Accuracy uses the full submitted workload. Each arm is one replay. Historical deadlines, model sizes, GPU memory and completion rates matter when comparing rows. [Printable report](artifacts/w3-consolidated/agent_summary.pdf)
+| [base](experiments/base/) | Shared W3 runner, default settings, worker launcher, router, SQL catalog, tracing and analysis |
+| [postgres](experiments/postgres/) | Original PostgreSQL and Redis study, CLI, CH workload, policies and logs |
+| [routing](experiments/routing/) and [cache](experiments/cache/) | Random versus semantic assignment, retrieval, gold seeding, formatting, cache eligibility and timeouts |
+| [fewshot](experiments/fewshot/) | Teachers, ranking plans, prefix admission and substitution, historical runtimes |
+| [models](experiments/models/), [workloads](experiments/workloads/) and [embeddings](experiments/embeddings/) | Reasoning, arrival rates, repeat factors, model sizes and CPU encoders |
+| [aditya](experiments/aditya/) | Aditya’s placement experiments, SQL error audit, verification and repair |
+| [mixed](experiments/mixed/) | Split serving, paired calibration, learned routers, model-specific layouts and final results |
+| [results](experiments/results/) | Cross-experiment index, per-question exports and earlier reports |
 
 ## Run an evaluation
 
-### Score the published W3 results
-
-From the repository root, Python 3.11+ can inspect the configuration and independently score the archived tasks on a laptop. These commands use the standard library.
+Run commands from the repository root. Inspecting archived scores requires only Python 3.11 or later.
 
 ```sh
-python src/w3/eval.py list
-python src/w3/eval.py show preformat
-python src/w3/eval.py score semantic
-python src/w3/eval.py score q4-all
+python experiments/base/eval.py list
+python experiments/base/eval.py show mixed-dynamic-balance
+python experiments/base/eval.py score qwen8
+python experiments/base/eval.py score qwen8-explain-repair
+python experiments/base/eval.py score mixed-dynamic-gain
 ```
 
-### Run W3 on Perlmutter
+`show` resolves inherited settings. `score` reads stored results and allocates no GPUs. Aditya’s scores come from his published summary. Other scored profiles use per-question CSVs. A missing published run means no score has been attached to that configuration.
 
-From a checkout visible to compute nodes, stage the CPU encoder, pinned DuckDB agent and vLLM environment on a login node. The example uses the team's read-only TPC-H SF10, TPC-H SF100 and TPC-DS SF10 snapshots. Use your own NERSC GPU account. For another installation, set `W3_DB_ROOT` to your snapshots and `W3_DATA` to the directory containing the two schema briefs. See the [workload and database setup](src/w3/REPRODUCE.md#prepare-the-workload-and-databases-once-on-cpu).
+### Perlmutter setup
 
-```sh
-module load cray-python/3.11.7  # if Python 3.11 is not already available
-bash src/w3/setup_eval.sh --model
+Use a checkout visible from compute nodes. The [setup guide](experiments/base/REPRODUCE.md) covers building databases, obtaining the pinned DuckDB agent, preparing verified gold results, and replaying older code. The team’s three immutable DuckDB files can be reused across runs.
+
+```bash
+module load cray-python/3.11.7
+export W3_MODEL_REVISION=b968826d9c46dd6066d109eabc6255188de91218
+bash experiments/base/setup_eval.sh --model
 export W3_DB_ROOT=/global/cfs/cdirs/m4999/team19/shared/w3-router-pilot-1k
 export W3_DATA=/global/cfs/cdirs/m4999/team19/ap2568/dbkv-data/w3
+export VLLM_USE_FLASHINFER_SAMPLER=0
+```
 
-python3.11 src/w3/eval.py check preformat
-salloc -A m4999_g -q interactive -C 'gpu&hbm40g' -N1 -n1 -c128 \
-  --gpus-per-node=4 -t 02:00:00 \
+The setup stages MiniLM, Qwen3-8B, vLLM 0.33.0, Arctic Inference and the agent under `$SCRATCH`. For another system, supply the two schema briefs in `W3_DATA` and the snapshots under `W3_DB_ROOT/tpch/{tpch_sf10,tpch_sf100}.duckdb` and `W3_DB_ROOT/tpcds/tpcds_sf10.duckdb`. The runner can use the [bundled pilot](experiments/fewshot/published/pilot-original.jsonl.gz). Leave `W3_STREAM` unset to let profiles pick their own workload.
+
+### Launch one profile
+
+Use your own account and adjust the constraint for 14B. Run `check` on a login node first. The command below requests a GPU allocation only if validation succeeds.
+
+```bash
+profile=qwen8
+export GPU_ACCOUNT=m4999_g
+python3.11 experiments/base/eval.py check "$profile" &&
+salloc -A "$GPU_ACCOUNT" -q interactive -C 'gpu&hbm40g' -N1 -n1 -c128 \
+  --gpus-per-node=4 -t 04:00:00 \
   srun -N1 -n1 -c128 --gpus-per-node=4 --cpu-bind=none \
-  python3.11 src/w3/eval.py run preformat
+  python3.11 experiments/base/eval.py run "$profile"
 ```
 
-For a 1,000-task profile, the runner uses the full seed-0 stream when available and falls back to the [bundled first 1,000 records](artifacts/w3-repeat-and-fewshot/published/pilot-original.jsonl.gz) otherwise. Set `W3_STREAM` to select an input explicitly. The expanded profiles use the bundled 3,000-task streams by default.
+The allocation ends when its command exits. New runs wait for outstanding tasks, subject to Slurm wall time. For Granite, 14B, split serving and Q4, follow the corresponding directory instructions first. For a historical comparison with the original deadlines and software use the [published replay guide](experiments/fewshot/published/).
 
-New evaluations let all scheduled tasks finish. Older five-shot and baseline runs used a three-minute drain deadline; their archived latency distributions exclude canceled tasks.
+### Export and extend
 
-To add an experiment, add one table to [profiles.toml](experiments/w3/profiles.toml). For example, a new arrival rate for the preformatted-cache arm needs only these settings:
-
-```toml
-[profiles.preformat_45]
-extends = "preformat"
-rate = 45
+```bash
+python3.11 experiments/base/export_task_outcomes.py "$SCRATCH/w3-router/traces" ./output/outcomes
 ```
 
-Then use `python src/w3/eval.py show preformat_45` to inspect the inherited settings. A new profile gets its own trace directory and acquires a published run ID only when you explicitly add one.
+Each run writes to `$SCRATCH/w3-router/traces/<job>-<profile>…`. Keep trace directories distinct. To add an arm, add a unique profile in the relevant experiment’s `profiles.toml`. Set `extends` to the parent profile and list only changed settings. Run `show` and `check` before allocating GPUs. Published run IDs do not propagate to child profiles.
 
-Use the same profile name for `show`, `check`, `run` and `score`. **`score` reads published results. `run` executes a new workload** and records its settings, model calls, SQL, grades, GPU metrics and engine traces under `$SCRATCH/w3-router/traces/`. The allocation releases when the command exits. To reduce a fresh trace on CPU:
-
-```sh
-python3.11 src/w3/export_december_runs.py ./my-results "$SCRATCH/w3-router/traces/<new-run-directory>"
-```
-
-**Additional inputs by profile**
-
-| Profiles | Preparation |
-|---|---|
-| `gold100` | Prepare the first 100 verified entries using the exact stream and database copies you will run against. See [gold-reference preparation](src/w3/REPRODUCE.md#prepare-gold-references). |
-| `five-*`, `three-canonical`, `admission`, `substitution`, reasoning three-shot | The teacher bank and ranking plans are in Git. The shared launcher generates admission layouts with the live model tokenizer before timed arrivals. |
-| `qwen14*`, `granite-*` | Set `W3_14B_MODEL_PATH` or `W3_GRANITE_MODEL_PATH` to the matching local checkpoint. Request four 80 GB A100s for 14B (`gpu&hbm80g`). Granite's measured runs used 40 GB GPUs and some reached a four-hour limit. |
-| `qwen8-r2/r4/r8`, `qwen14-r2/r4/r8` | The runner decompresses the selected checked-in 3,000-task stream and matching example plan. All variants reuse the same three databases. The 14B 8× profile has no published measurement. |
-| `q4-routing`, `q4-all` | The CPU model defaults to the team Q4 directory. Set `W3_Q4_DIR` for another location. The all-Q4 profile uses the published Q4 rankings for demonstrations. [Model hashes and inputs](artifacts/w3-all-q4/README.md) |
-| `mixed`, `split` | Restore the public prefix layout files from the serving archive. Set `W3_QWEN_PUBLIC_LAYOUTS`; mixed also needs `W3_GRANITE_PUBLIC_LAYOUTS` and `W3_GRANITE_MODEL_PATH`. Split needs the matching NIXL package in the vLLM environment. [Serving archive](artifacts/w3-december-repeat/README.md) |
-
-Use `W3_RUNTIME_ENV` for a previously prepared vLLM environment and `W3_ROUTER_HOME` for the CPU environment and encoder metadata.
-
-### Replay a published W3 run
-
-Use the [published-run launcher and runtime archives](artifacts/w3-repeat-and-fewshot/published/README.md) for the early runs. The [December campaign guides](src/w3/REPRODUCE.md#december-campaign-replay-guides) cover the later model, workload, serving and all-Q4 runs. These replays use the archived settings, model snapshots and launch code. The [historical analysis guide](src/w3/REPRODUCE.md#rebuild-the-historical-w3-analyses) also records where to retrieve the original analysis and plotting scripts.
-
-## How the components work together
-
-| Component | Implementation and role |
-|---|---|
-| Semantic router | A CPU encoder embeds the incoming question. After warmup, the router scores the mean cosine similarity to each worker's recent questions. It prefers the closest worker whose projected share of active tasks is at most 30%. When every worker exceeds that share, it picks the least loaded. One task retains its worker across turns. [Router](src/w3/router.py) |
-| SQL result cache and live catalog | An exact result hit can satisfy an execution directly. A separate catalog tool exposes up to ten related SQL statements to the agent, ranked by 80% question cosine and 20% keyword overlap. Preformatting serializes individual entries on insertion or update so later lookups can reuse the representation. [Broker](src/w3/sql_context.py) |
-| Admission, SQL identity and freshness | The plain policy admits a restricted set of deterministic SELECTs with exact-text keys. The broader policy checks read-only DuckDB query structure, resolves CTEs, and keys on a parsed representation. The W3 databases are immutable. Earlier PostgreSQL experiments study invalidation under writes. [Plain policy](src/w3/plain_select.py) · [PostgreSQL study](docs/postgres.md) |
-| Few-shot selection and prefix cache | The agent selects examples from 20 verified teachers. Canonical order improves opportunities to share a prefix. Admission counts demand for a combination; substitution can use a resident set sharing two of three examples if its average score drops by at most 0.02. [Demonstrations](src/w3/fewshot.py) · [Prefix policy](src/w3/w3trace/admission.py) |
-| Suffix decoding | Worker-local token histories propose continuations. The target model verifies the proposals. Engine logs distinguish proposals, accepted tokens and ordinary generation. [Engine instrumentation](src/w3/w3trace/engine.py) |
-| Serving and evaluation | The open-loop generator schedules Poisson arrivals, keeps per-task state, executes tools through a CPU pool and grades against expected result rows. The mixed and split pilots add a gateway, task-private SQL catalogs and isolated user prefixes. [Agent driver](src/w3/run_agents.py) · [Serving topology](src/w3/split_pool/) |
-
-## Repository map
-
-- [src/w3/](src/w3/) contains shared setup, encoders, serving, broker, workload and analysis code. [experiments/w3/profiles.toml](experiments/w3/profiles.toml) defines the common settings once. Each named experiment lists its parent, changed settings and the published run ID.
-- [artifacts/](artifacts/) contains evidence, reports, workload manifests and frozen launch sources. The [results guide](artifacts/w3-task-outcomes/README.md) locates the larger raw archives on team storage.
-- [docs/postgres.md](docs/postgres.md) documents how to run the earlier RQ2/RQ3 PostgreSQL/Redis cache-policy experiments with the `sysml` CLI. Their [results, logs and replay audit](artifacts/low-concurrency-20261104/) are bundled.
+For the earlier CH study use [the PostgreSQL setup](experiments/postgres/README.md). Its Python and Docker dependencies are separate from the GPU runtime.

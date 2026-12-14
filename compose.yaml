@@ -2,7 +2,7 @@ name: sysml-cache-lab
 services:
   loader:
     profiles: ["tools"]
-    build: {context: ., dockerfile: benchbase.Dockerfile}
+    build: {context: ., dockerfile: experiments/postgres/benchbase.Dockerfile}
     depends_on:
       postgres: {condition: service_healthy}
   postgres:

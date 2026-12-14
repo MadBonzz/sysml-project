@@ -1,0 +1,57 @@
+[profiles.reasoning-routing]
+thinking = true
+tokens = 8192
+run = "62677205"
+
+[profiles.reasoning-preformat]
+extends = "reasoning-routing"
+preformat = true
+run = "62678917"
+
+[profiles.qwen8]
+extends = "reasoning-preformat"
+shots = 3
+policy = "substitute"
+run = "62683660-truncated-canonical-substitute"
+
+[profiles.qwen8-40]
+extends = "qwen8"
+rate = 40
+run = "62682403-truncated-canonical-substitute"
+
+[profiles.granite-initial]
+model = "ibm-granite/granite-4.2-8b"
+preformat = true
+run = "62672731"
+
+[profiles.granite-zero]
+extends = "granite-initial"
+granite_prompt = true
+run = "62674754"
+
+[profiles.granite-three]
+extends = "granite-zero"
+shots = 3
+policy = "substitute"
+sql_policy = "parsed"
+sql_timeout = 90
+run = "62674754-truncated-canonical-substitute"
+
+[profiles.granite-reasoning-zero]
+extends = "granite-zero"
+thinking = true
+tokens = 8192
+run = "62681833"
+
+[profiles.granite-reasoning-three]
+extends = "granite-three"
+thinking = true
+tokens = 8192
+run = "62692534-truncated-canonical-substitute"
+
+[profiles.qwen14]
+extends = "qwen8"
+model = "Qwen/Qwen3-14B"
+sql_policy = "parsed"
+sql_timeout = 90
+run = "62717505-truncated-canonical-substitute"

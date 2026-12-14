@@ -1,0 +1,47 @@
+{
+  "qwen": {
+    "qwen": 100,
+    "correct": 42,
+    "answered": 100,
+    "mean_s": 38.45152752366,
+    "median_s": 34.9535904665,
+    "p95_s": 84.68836196404999,
+    "mean_turns": 1.15
+  },
+  "granite": {
+    "qwen": 0,
+    "correct": 48,
+    "answered": 93,
+    "mean_s": 402.0924523580968,
+    "median_s": 304.970441013,
+    "p95_s": 1204.3370161119997,
+    "mean_turns": 6.44
+  },
+  "keyword": {
+    "qwen": 95,
+    "correct": 42,
+    "answered": 99,
+    "mean_s": 72.01181523526263,
+    "median_s": 35.005384483,
+    "p95_s": 95.62518409369997,
+    "mean_turns": 1.49
+  },
+  "classifier": {
+    "qwen": 36,
+    "correct": 44,
+    "answered": 94,
+    "mean_s": 350.00446168901067,
+    "median_s": 209.69118026799998,
+    "p95_s": 1202.54990760575,
+    "mean_turns": 5.21
+  },
+  "oracle": {
+    "qwen": 42,
+    "correct": 54,
+    "answered": 94,
+    "mean_s": 340.42401736712765,
+    "median_s": 183.2793025145,
+    "p95_s": 1202.54990760575,
+    "mean_turns": 5.31
+  }
+}

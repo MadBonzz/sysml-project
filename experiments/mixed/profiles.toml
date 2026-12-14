@@ -1,0 +1,40 @@
+[profiles.mixed]
+extends = "qwen8"
+pool = "mixed"
+run = ""
+
+[profiles.mixed-legacy]
+extends = "mixed"
+policy = ""
+pool = "mixed"
+run = "62743865-mixed-truncated-canonical"
+
+[profiles.split]
+extends = "mixed-legacy"
+pool = "pd22"
+run = "62743935-pd22-truncated-canonical"
+
+[profiles.mixed-balance]
+extends = "mixed"
+run = ""
+
+[profiles.mixed-gain]
+extends = "mixed"
+run = ""
+
+[profiles.mixed-dynamic-balance]
+extends = "mixed"
+run = "63143244-mixed-dynamic-balance-truncated-canonical-substitute"
+
+[profiles.mixed-dynamic-gain]
+extends = "mixed"
+run = "63143243-mixed-dynamic-gain-truncated-canonical-substitute"
+
+[profiles.paired-qwen]
+extends = "qwen8"
+policy = ""
+
+[profiles.paired-granite]
+extends = "paired-qwen"
+model = "ibm-granite/granite-4.2-8b"
+granite_prompt = true

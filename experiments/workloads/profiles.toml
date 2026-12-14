@@ -1,0 +1,28 @@
+[profiles.qwen8-r2]
+extends = "qwen8"
+repeat = 2
+run = "62734030-expanded-r2-truncated-canonical-substitute"
+
+[profiles.qwen8-r4]
+extends = "qwen8"
+repeat = 4
+run = "62736782-expanded-r4-truncated-canonical-substitute"
+
+[profiles.qwen8-r8]
+extends = "qwen8"
+repeat = 8
+run = "62740019-expanded-r8-truncated-canonical-substitute"
+
+[profiles.qwen14-r2]
+extends = "qwen14"
+repeat = 2
+run = "62733724-expanded-r2-truncated-canonical-substitute"
+
+[profiles.qwen14-r4]
+extends = "qwen14"
+repeat = 4
+run = "62736056-expanded-r4-truncated-canonical-substitute"
+
+[profiles.qwen14-r8]
+extends = "qwen14"
+repeat = 8

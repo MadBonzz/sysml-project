@@ -1,0 +1,9 @@
+{
+  "both": 36,
+  "qwen_only": 6,
+  "granite_only": 12,
+  "neither": 46,
+  "out_of_fold_qwen": 36,
+  "label_matches": 70,
+  "simulated_correct": 44
+}

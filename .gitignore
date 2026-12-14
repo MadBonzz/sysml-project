@@ -19,8 +19,8 @@ __pycache__/
 *.pfx
 
 # Runtime bookkeeping, not experiment evidence.
-/artifacts/**/launcher.lock
-/artifacts/**/campaign.lock
+/experiments/**/launcher.lock
+/experiments/**/campaign.lock
 *.pid
 
 # Generated PDF/figure exports remain local; analysis sources are tracked.
@@ -29,8 +29,11 @@ __pycache__/
 /outputs/
 
 # Local render previews and duplicate transfer archives.
-/artifacts/w3-consolidated/qa/
-/artifacts/gold-62262467/export.tgz
-/artifacts/preformat-62262862/export.tgz
+/experiments/results/reports/qa/
+/experiments/cache/gold/export.tgz
+/experiments/cache/preformat/export.tgz
 
 # Keep experiment artifacts, including JSON, JSONL and logs, in Git.
+
+/.local-only/
+/experiments/postgres/output/

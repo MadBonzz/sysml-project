@@ -1,0 +1,802 @@
+{
+  "paired100-000": {
+    "score": 0.7577777408799644,
+    "tier": "qwen"
+  },
+  "paired100-001": {
+    "score": 0.3545601104119811,
+    "tier": "granite"
+  },
+  "paired100-002": {
+    "score": 0.2899198253944833,
+    "tier": "granite"
+  },
+  "paired100-003": {
+    "score": 0.5395724258559434,
+    "tier": "qwen"
+  },
+  "paired100-004": {
+    "score": 0.7304553308817453,
+    "tier": "qwen"
+  },
+  "paired100-005": {
+    "score": 0.439815286430145,
+    "tier": "granite"
+  },
+  "paired100-006": {
+    "score": 0.31200555181101763,
+    "tier": "granite"
+  },
+  "paired100-007": {
+    "score": 0.45280089494103354,
+    "tier": "granite"
+  },
+  "paired100-008": {
+    "score": 0.10400633971156059,
+    "tier": "granite"
+  },
+  "paired100-009": {
+    "score": 0.15488108760530153,
+    "tier": "granite"
+  },
+  "paired100-010": {
+    "score": 0.6383479331054898,
+    "tier": "qwen"
+  },
+  "paired100-011": {
+    "score": 0.12136107411672269,
+    "tier": "granite"
+  },
+  "paired100-012": {
+    "score": 0.7988737109050565,
+    "tier": "qwen"
+  },
+  "paired100-013": {
+    "score": 0.6183306040048697,
+    "tier": "qwen"
+  },
+  "paired100-014": {
+    "score": 0.5723348504813421,
+    "tier": "qwen"
+  },
+  "paired100-015": {
+    "score": 0.30584061001494217,
+    "tier": "granite"
+  },
+  "paired100-016": {
+    "score": 0.20015074191182786,
+    "tier": "granite"
+  },
+  "paired100-017": {
+    "score": -0.013978390980595279,
+    "tier": "granite"
+  },
+  "paired100-018": {
+    "score": 0.09201070435003222,
+    "tier": "granite"
+  },
+  "paired100-019": {
+    "score": 0.02689087773642085,
+    "tier": "granite"
+  },
+  "paired100-020": {
+    "score": 0.6119757312626739,
+    "tier": "qwen"
+  },
+  "paired100-021": {
+    "score": 0.620377208767777,
+    "tier": "qwen"
+  },
+  "paired100-022": {
+    "score": 0.20731233768957885,
+    "tier": "granite"
+  },
+  "paired100-023": {
+    "score": 0.3434563580919924,
+    "tier": "granite"
+  },
+  "paired100-024": {
+    "score": 0.2634603113399448,
+    "tier": "granite"
+  },
+  "paired100-025": {
+    "score": 0.4133078579706774,
+    "tier": "granite"
+  },
+  "paired100-026": {
+    "score": 0.5839144869769164,
+    "tier": "qwen"
+  },
+  "paired100-027": {
+    "score": -0.027360882966712574,
+    "tier": "granite"
+  },
+  "paired100-028": {
+    "score": 0.3992121700506375,
+    "tier": "granite"
+  },
+  "paired100-029": {
+    "score": 0.11068995463984005,
+    "tier": "granite"
+  },
+  "paired100-030": {
+    "score": 0.19962758734520036,
+    "tier": "granite"
+  },
+  "paired100-031": {
+    "score": 0.5948184229924678,
+    "tier": "qwen"
+  },
+  "paired100-032": {
+    "score": 0.35673867761329614,
+    "tier": "granite"
+  },
+  "paired100-033": {
+    "score": 0.16749568534989753,
+    "tier": "granite"
+  },
+  "paired100-034": {
+    "score": 0.77206348171502,
+    "tier": "qwen"
+  },
+  "paired100-035": {
+    "score": 0.29756411638810776,
+    "tier": "granite"
+  },
+  "paired100-036": {
+    "score": 0.1415317883928501,
+    "tier": "granite"
+  },
+  "paired100-037": {
+    "score": 0.6317054459000027,
+    "tier": "qwen"
+  },
+  "paired100-038": {
+    "score": 0.7533358495644953,
+    "tier": "qwen"
+  },
+  "paired100-039": {
+    "score": 0.6422172137661935,
+    "tier": "qwen"
+  },
+  "paired100-040": {
+    "score": 0.6472579006968987,
+    "tier": "qwen"
+  },
+  "paired100-041": {
+    "score": 0.8902766651767415,
+    "tier": "qwen"
+  },
+  "paired100-042": {
+    "score": 0.543922653630708,
+    "tier": "qwen"
+  },
+  "paired100-043": {
+    "score": -0.2332779252418002,
+    "tier": "granite"
+  },
+  "paired100-044": {
+    "score": 0.19257330545219903,
+    "tier": "granite"
+  },
+  "paired100-045": {
+    "score": 0.140269521391083,
+    "tier": "granite"
+  },
+  "paired100-046": {
+    "score": 0.22946785549792298,
+    "tier": "granite"
+  },
+  "paired100-047": {
+    "score": 0.059281136499059583,
+    "tier": "granite"
+  },
+  "paired100-048": {
+    "score": 0.3666428840697905,
+    "tier": "granite"
+  },
+  "paired100-049": {
+    "score": -0.02762770837412143,
+    "tier": "granite"
+  },
+  "paired100-050": {
+    "score": 0.29195886883986577,
+    "tier": "granite"
+  },
+  "paired100-051": {
+    "score": 0.28584088663684026,
+    "tier": "granite"
+  },
+  "paired100-052": {
+    "score": 0.05293788872837732,
+    "tier": "granite"
+  },
+  "paired100-053": {
+    "score": 0.2655052797686367,
+    "tier": "granite"
+  },
+  "paired100-054": {
+    "score": 0.7422461117949888,
+    "tier": "qwen"
+  },
+  "paired100-055": {
+    "score": 0.4488357050432379,
+    "tier": "granite"
+  },
+  "paired100-056": {
+    "score": 0.46095458164860226,
+    "tier": "granite"
+  },
+  "paired100-057": {
+    "score": 0.09963391244355851,
+    "tier": "granite"
+  },
+  "paired100-058": {
+    "score": 0.29407083604687245,
+    "tier": "granite"
+  },
+  "paired100-059": {
+    "score": -0.0005170373047388988,
+    "tier": "granite"
+  },
+  "paired100-060": {
+    "score": 0.5709067250892012,
+    "tier": "qwen"
+  },
+  "paired100-061": {
+    "score": 0.0094879758124643,
+    "tier": "granite"
+  },
+  "paired100-062": {
+    "score": 0.7803578369226027,
+    "tier": "qwen"
+  },
+  "paired100-063": {
+    "score": 0.37677822680518336,
+    "tier": "granite"
+  },
+  "paired100-064": {
+    "score": 0.39092206312262834,
+    "tier": "granite"
+  },
+  "paired100-065": {
+    "score": 0.6324057304931716,
+    "tier": "qwen"
+  },
+  "paired100-066": {
+    "score": 0.6129581897090091,
+    "tier": "qwen"
+  },
+  "paired100-067": {
+    "score": 0.27611207460070764,
+    "tier": "granite"
+  },
+  "paired100-068": {
+    "score": 0.26355159060343136,
+    "tier": "granite"
+  },
+  "paired100-069": {
+    "score": 0.22813827027908556,
+    "tier": "granite"
+  },
+  "paired100-070": {
+    "score": 0.44313976471788596,
+    "tier": "granite"
+  },
+  "paired100-071": {
+    "score": 0.8022235353746234,
+    "tier": "qwen"
+  },
+  "paired100-072": {
+    "score": -0.16337052196376262,
+    "tier": "granite"
+  },
+  "paired100-073": {
+    "score": 0.3727940571682419,
+    "tier": "granite"
+  },
+  "paired100-074": {
+    "score": 0.08699633597630274,
+    "tier": "granite"
+  },
+  "paired100-075": {
+    "score": 0.16718863583262417,
+    "tier": "granite"
+  },
+  "paired100-076": {
+    "score": 0.4854424919127013,
+    "tier": "granite"
+  },
+  "paired100-077": {
+    "score": 0.44251742597461696,
+    "tier": "granite"
+  },
+  "paired100-078": {
+    "score": 0.2987518227604874,
+    "tier": "granite"
+  },
+  "paired100-079": {
+    "score": 0.6311903235193794,
+    "tier": "qwen"
+  },
+  "paired100-080": {
+    "score": 0.21359905541087795,
+    "tier": "granite"
+  },
+  "paired100-081": {
+    "score": 0.20125104213750547,
+    "tier": "granite"
+  },
+  "paired100-082": {
+    "score": 0.7100112156819246,
+    "tier": "qwen"
+  },
+  "paired100-083": {
+    "score": 0.06373977665594813,
+    "tier": "granite"
+  },
+  "paired100-084": {
+    "score": -0.018657025970460817,
+    "tier": "granite"
+  },
+  "paired100-085": {
+    "score": 0.7320384599979038,
+    "tier": "qwen"
+  },
+  "paired100-086": {
+    "score": 0.5383662151673724,
+    "tier": "qwen"
+  },
+  "paired100-087": {
+    "score": 0.45004650128789314,
+    "tier": "granite"
+  },
+  "paired100-088": {
+    "score": 0.5790207769008262,
+    "tier": "qwen"
+  },
+  "paired100-089": {
+    "score": 0.3465574023092328,
+    "tier": "granite"
+  },
+  "paired100-090": {
+    "score": 0.3664003861772168,
+    "tier": "granite"
+  },
+  "paired100-091": {
+    "score": 0.2853311888499655,
+    "tier": "granite"
+  },
+  "paired100-092": {
+    "score": 0.32038112964766785,
+    "tier": "granite"
+  },
+  "paired100-093": {
+    "score": -0.020480803074898413,
+    "tier": "granite"
+  },
+  "paired100-094": {
+    "score": 0.7218613326370302,
+    "tier": "qwen"
+  },
+  "paired100-095": {
+    "score": 0.42482949605249537,
+    "tier": "granite"
+  },
+  "paired100-096": {
+    "score": 0.7908630491948208,
+    "tier": "qwen"
+  },
+  "paired100-097": {
+    "score": 0.5819251635856114,
+    "tier": "qwen"
+  },
+  "paired100-098": {
+    "score": 0.761164162898889,
+    "tier": "qwen"
+  },
+  "paired100-099": {
+    "score": 0.39180548232045265,
+    "tier": "granite"
+  },
+  "paired200-000": {
+    "score": 0.6236916801725257,
+    "tier": "qwen"
+  },
+  "paired200-001": {
+    "score": 0.43780414871775386,
+    "tier": "granite"
+  },
+  "paired200-002": {
+    "score": 0.34681103863955165,
+    "tier": "granite"
+  },
+  "paired200-003": {
+    "score": 0.3342235559066074,
+    "tier": "granite"
+  },
+  "paired200-004": {
+    "score": 0.8143698494464742,
+    "tier": "qwen"
+  },
+  "paired200-005": {
+    "score": 0.5485428911967623,
+    "tier": "qwen"
+  },
+  "paired200-006": {
+    "score": 0.576376338583325,
+    "tier": "qwen"
+  },
+  "paired200-007": {
+    "score": 0.38653560207090354,
+    "tier": "granite"
+  },
+  "paired200-008": {
+    "score": 0.1945585062073633,
+    "tier": "granite"
+  },
+  "paired200-009": {
+    "score": 0.06400308779131153,
+    "tier": "granite"
+  },
+  "paired200-010": {
+    "score": 0.5107429528666105,
+    "tier": "qwen"
+  },
+  "paired200-011": {
+    "score": 0.3982848800019396,
+    "tier": "granite"
+  },
+  "paired200-012": {
+    "score": 0.547733321975959,
+    "tier": "qwen"
+  },
+  "paired200-013": {
+    "score": 0.2788130358151766,
+    "tier": "granite"
+  },
+  "paired200-014": {
+    "score": 0.38560016849044226,
+    "tier": "granite"
+  },
+  "paired200-015": {
+    "score": 0.28542125564425325,
+    "tier": "granite"
+  },
+  "paired200-016": {
+    "score": 0.5805135816561956,
+    "tier": "qwen"
+  },
+  "paired200-017": {
+    "score": 0.5756075061603765,
+    "tier": "qwen"
+  },
+  "paired200-018": {
+    "score": 0.31894232818581236,
+    "tier": "granite"
+  },
+  "paired200-019": {
+    "score": 0.6982764463955407,
+    "tier": "qwen"
+  },
+  "paired200-020": {
+    "score": 0.5714098150847314,
+    "tier": "qwen"
+  },
+  "paired200-021": {
+    "score": 0.6705532319051168,
+    "tier": "qwen"
+  },
+  "paired200-022": {
+    "score": 0.5397332084962618,
+    "tier": "qwen"
+  },
+  "paired200-023": {
+    "score": 0.43958688090982756,
+    "tier": "granite"
+  },
+  "paired200-024": {
+    "score": 0.3642689160709515,
+    "tier": "granite"
+  },
+  "paired200-025": {
+    "score": 0.12930708712183503,
+    "tier": "granite"
+  },
+  "paired200-026": {
+    "score": 0.4035194702704958,
+    "tier": "granite"
+  },
+  "paired200-027": {
+    "score": 0.3580876695820172,
+    "tier": "granite"
+  },
+  "paired200-028": {
+    "score": 0.5768348307940387,
+    "tier": "qwen"
+  },
+  "paired200-029": {
+    "score": 0.9462432517958979,
+    "tier": "qwen"
+  },
+  "paired200-030": {
+    "score": 0.4595325337240493,
+    "tier": "granite"
+  },
+  "paired200-031": {
+    "score": 0.13300147187292397,
+    "tier": "granite"
+  },
+  "paired200-032": {
+    "score": 0.41622684446801106,
+    "tier": "granite"
+  },
+  "paired200-033": {
+    "score": 0.3687730018897081,
+    "tier": "granite"
+  },
+  "paired200-034": {
+    "score": 0.3881285450926555,
+    "tier": "granite"
+  },
+  "paired200-035": {
+    "score": 0.20454410599994083,
+    "tier": "granite"
+  },
+  "paired200-036": {
+    "score": 0.45025966912623494,
+    "tier": "granite"
+  },
+  "paired200-037": {
+    "score": 0.6571867538345575,
+    "tier": "qwen"
+  },
+  "paired200-038": {
+    "score": -0.057701604038792376,
+    "tier": "granite"
+  },
+  "paired200-039": {
+    "score": 0.2528794237127433,
+    "tier": "granite"
+  },
+  "paired200-040": {
+    "score": 0.6496964497081434,
+    "tier": "qwen"
+  },
+  "paired200-041": {
+    "score": 0.4775266887966896,
+    "tier": "granite"
+  },
+  "paired200-042": {
+    "score": 0.11172138299080064,
+    "tier": "granite"
+  },
+  "paired200-043": {
+    "score": 0.57132806328387,
+    "tier": "qwen"
+  },
+  "paired200-044": {
+    "score": 0.7042693801687183,
+    "tier": "qwen"
+  },
+  "paired200-045": {
+    "score": 0.2829399859761071,
+    "tier": "granite"
+  },
+  "paired200-046": {
+    "score": 0.31735583020481767,
+    "tier": "granite"
+  },
+  "paired200-047": {
+    "score": 0.3077390522390019,
+    "tier": "granite"
+  },
+  "paired200-048": {
+    "score": 0.2812212049967757,
+    "tier": "granite"
+  },
+  "paired200-049": {
+    "score": 0.6422533870379299,
+    "tier": "qwen"
+  },
+  "paired200-050": {
+    "score": 0.533879483795296,
+    "tier": "qwen"
+  },
+  "paired200-051": {
+    "score": 0.5961389859667492,
+    "tier": "qwen"
+  },
+  "paired200-052": {
+    "score": 0.13539852667511737,
+    "tier": "granite"
+  },
+  "paired200-053": {
+    "score": 0.19389141959637796,
+    "tier": "granite"
+  },
+  "paired200-054": {
+    "score": 0.252462216169961,
+    "tier": "granite"
+  },
+  "paired200-055": {
+    "score": 0.6308879038793085,
+    "tier": "qwen"
+  },
+  "paired200-056": {
+    "score": 0.6999695514915406,
+    "tier": "qwen"
+  },
+  "paired200-057": {
+    "score": 0.6200629804620637,
+    "tier": "qwen"
+  },
+  "paired200-058": {
+    "score": 0.45359254997106535,
+    "tier": "granite"
+  },
+  "paired200-059": {
+    "score": 0.1662586622942244,
+    "tier": "granite"
+  },
+  "paired200-060": {
+    "score": 0.7707380144168903,
+    "tier": "qwen"
+  },
+  "paired200-061": {
+    "score": 0.7590086970718748,
+    "tier": "qwen"
+  },
+  "paired200-062": {
+    "score": 0.032274942597266154,
+    "tier": "granite"
+  },
+  "paired200-063": {
+    "score": 0.1687240569422454,
+    "tier": "granite"
+  },
+  "paired200-064": {
+    "score": 0.44365825374294265,
+    "tier": "granite"
+  },
+  "paired200-065": {
+    "score": 0.5777624511754714,
+    "tier": "qwen"
+  },
+  "paired200-066": {
+    "score": 0.7403326040417832,
+    "tier": "qwen"
+  },
+  "paired200-067": {
+    "score": 0.44332229666538053,
+    "tier": "granite"
+  },
+  "paired200-068": {
+    "score": -0.060664415058719445,
+    "tier": "granite"
+  },
+  "paired200-069": {
+    "score": 0.4243227771388748,
+    "tier": "granite"
+  },
+  "paired200-070": {
+    "score": 0.04310293147312391,
+    "tier": "granite"
+  },
+  "paired200-071": {
+    "score": 0.09513923264295887,
+    "tier": "granite"
+  },
+  "paired200-072": {
+    "score": -0.0034860267471467643,
+    "tier": "granite"
+  },
+  "paired200-073": {
+    "score": 0.6405078922522189,
+    "tier": "qwen"
+  },
+  "paired200-074": {
+    "score": 0.28673406885590447,
+    "tier": "granite"
+  },
+  "paired200-075": {
+    "score": 0.19209495553653627,
+    "tier": "granite"
+  },
+  "paired200-076": {
+    "score": 0.3247003736879972,
+    "tier": "granite"
+  },
+  "paired200-077": {
+    "score": 0.14509319985839628,
+    "tier": "granite"
+  },
+  "paired200-078": {
+    "score": 0.12464268953085578,
+    "tier": "granite"
+  },
+  "paired200-079": {
+    "score": 0.31860796500219174,
+    "tier": "granite"
+  },
+  "paired200-080": {
+    "score": 0.5232418860219755,
+    "tier": "qwen"
+  },
+  "paired200-081": {
+    "score": 0.780035908033081,
+    "tier": "qwen"
+  },
+  "paired200-082": {
+    "score": 0.398756703262135,
+    "tier": "granite"
+  },
+  "paired200-083": {
+    "score": 0.35636973326609267,
+    "tier": "granite"
+  },
+  "paired200-084": {
+    "score": 0.49916542595222196,
+    "tier": "granite"
+  },
+  "paired200-085": {
+    "score": 0.4082297479026554,
+    "tier": "granite"
+  },
+  "paired200-086": {
+    "score": 0.5265058699863883,
+    "tier": "qwen"
+  },
+  "paired200-087": {
+    "score": 0.10443139315783234,
+    "tier": "granite"
+  },
+  "paired200-088": {
+    "score": 0.22888222212640785,
+    "tier": "granite"
+  },
+  "paired200-089": {
+    "score": 0.12522302043713338,
+    "tier": "granite"
+  },
+  "paired200-090": {
+    "score": -0.006375554796579197,
+    "tier": "granite"
+  },
+  "paired200-091": {
+    "score": 0.46106327308621076,
+    "tier": "granite"
+  },
+  "paired200-092": {
+    "score": 0.5868990244150687,
+    "tier": "qwen"
+  },
+  "paired200-093": {
+    "score": 0.2848124991897905,
+    "tier": "granite"
+  },
+  "paired200-094": {
+    "score": 0.16548387162314762,
+    "tier": "granite"
+  },
+  "paired200-095": {
+    "score": 0.3023132138651376,
+    "tier": "granite"
+  },
+  "paired200-096": {
+    "score": 0.14614860043251116,
+    "tier": "granite"
+  },
+  "paired200-097": {
+    "score": 0.507899418532467,
+    "tier": "qwen"
+  },
+  "paired200-098": {
+    "score": 0.9171726283453372,
+    "tier": "qwen"
+  },
+  "paired200-099": {
+    "score": 0.056705699206579085,
+    "tier": "granite"
+  }
+}

@@ -1,0 +1,10 @@
+run,arrivals,terminal,answered,correct_final_sql
+63095321-paired-qwen-truncated-canonical,100,100,100,42
+63095330-paired-granite-truncated-canonical,100,100,93,48
+63096663-paired-granite-truncated-canonical,100,100,92,56
+63096664-paired-qwen-truncated-canonical,100,100,99,37
+63140383-mixed-gain-truncated-canonical,1000,568,568,257
+63140384-mixed-balance-truncated-canonical,1000,855,854,379
+63143243-mixed-dynamic-gain-truncated-canonical-substitute,1000,1000,988,403
+63143244-mixed-dynamic-balance-truncated-canonical-substitute,1000,1000,995,425
+retry-one,1,1,1,0

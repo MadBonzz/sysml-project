@@ -1,0 +1,26 @@
+# Each profile inherits its parent's settings. "run" identifies published evidence only.
+[defaults]
+model = "Qwen/Qwen3-8B"
+assignment = "semantic"
+rate = 60
+repeat = 0
+shots = 0
+order = "canonical"
+policy = ""
+sql_policy = "plain"
+sql_timeout = 60
+thinking = false
+tokens = 1024
+preformat = false
+delivery = "tool"
+gold = 0
+drain = 0
+encoder = "minilm"
+pool = ""
+granite_prompt = false
+catalog_policy = "relevant"
+catalog_min_score = 0.0
+filter_guard = false
+auto_verify = false
+auto_verify_mode = "exec"
+hide_catalog_tool = false

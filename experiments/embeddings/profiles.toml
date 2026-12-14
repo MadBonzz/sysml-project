@@ -1,0 +1,9 @@
+[profiles.q4-routing]
+extends = "qwen8"
+encoder = "routing"
+run = "62741900-truncated-canonical-substitute"
+
+[profiles.q4-all]
+extends = "q4-routing"
+encoder = "all"
+run = "62757962-truncated-canonical-substitute"

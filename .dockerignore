@@ -1,9 +1,11 @@
 **
-!benchbase.Dockerfile
+!experiments/
+!experiments/postgres/
+!experiments/postgres/benchbase.Dockerfile
 !vendor/
 !vendor/benchbase/
 !vendor/benchbase/**
 vendor/benchbase/.git/
 vendor/benchbase/target/
-!configs/
-!configs/benchbase-postgres.xml
+!experiments/postgres/configs/
+!experiments/postgres/configs/benchbase-postgres.xml

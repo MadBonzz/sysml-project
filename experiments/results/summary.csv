@@ -1,0 +1,51 @@
+run,profile,planned,arrivals,terminal,answered,correct,accuracy_pct,median_s,mean_s,p90_s,p95_s,p99_s,source
+62253158,random,1000,1000,1000,946,124,12.4,26.11,55.89,130.65,197.04,367.27,task CSV
+62253159,semantic,1000,1000,1000,963,130,13.0,16.56,47.67,135.19,204.1,354.79,task CSV
+62262239,vram-staging,1000,337,320,310,43,12.76,9.16,14.38,22.25,39.08,126.4,task CSV
+62262467,gold100,1000,1000,1000,932,195,19.5,15.73,34.7,66.46,145.72,312.2,task CSV
+62262862,preformat,1000,1000,1000,969,103,10.3,9.34,23.21,40.34,74.78,281.65,task CSV
+62469189-truncated-canonical,five-canonical,1000,1000,1000,716,209,20.9,86.36,157.04,411.75,511.8,651.26,task CSV
+62469189-truncated-similarity,five-similarity,1000,1000,1000,649,194,19.4,87.13,146.5,355.82,444.64,660.23,task CSV
+62475218-truncated-canonical,three-canonical,1000,1000,1000,982,248,24.8,122.52,222.26,603.04,717.8,935.17,task CSV
+62477400-truncated-canonical-admission,admission,1000,1000,1000,983,226,22.6,146.56,230.39,594.31,701.16,894.65,task CSV
+62477400-truncated-canonical-substitute,substitution,1000,1000,1000,984,229,22.9,95.49,171.92,460.87,570.77,795.5,task CSV
+62554329-truncated-canonical-substitute,broad-cache,1000,1000,1000,984,234,23.4,107.21,167.49,412.01,536.64,812.7,task CSV
+62560805-truncated-canonical-substitute,timeout90,1000,1000,1000,982,217,21.7,101.12,174.76,489.42,619.59,839.22,task CSV
+62672731,granite-initial,1000,1000,443,116,58,5.8,100.25,170.65,422.36,569.82,876.18,task CSV
+62672784-truncated-canonical-substitute,broad-cache-40,1000,1000,1000,977,218,21.8,51.0,95.77,252.48,404.08,642.23,task CSV
+62674754,granite-zero,1000,1000,1000,758,155,15.5,814.41,661.03,1090.23,1123.8,1195.66,task CSV
+62674754-truncated-canonical-substitute,granite-three,1000,1000,1000,845,321,32.1,657.77,1241.9,2868.31,3808.58,3940.37,task CSV
+62675726-truncated-canonical-substitute,substitution-40,1000,1000,1000,983,228,22.8,38.68,83.22,242.87,307.88,463.06,task CSV
+62677205,reasoning-routing,1000,1000,1000,998,243,24.3,382.8,511.69,1165.04,1326.13,1675.46,task CSV
+62678917,reasoning-preformat,1000,1000,1000,1000,226,22.6,328.7,454.76,1033.16,1196.13,1567.49,task CSV
+62681833,granite-reasoning-zero,1000,1000,960,685,356,35.6,3092.64,4220.98,9752.88,11249.52,12179.09,task CSV
+62682403-truncated-canonical-substitute,qwen8-40,1000,1000,1000,1000,370,37.0,24.83,29.12,54.98,64.82,86.78,task CSV
+62683660-truncated-canonical-substitute,qwen8,1000,1000,1000,999,346,34.6,37.28,43.27,81.86,95.74,134.78,task CSV
+62692534-truncated-canonical-substitute,granite-reasoning-three,1000,1000,863,829,433,43.3,2192.45,3383.12,8632.81,10022.42,11801.96,task CSV
+62717505-truncated-canonical-substitute,qwen14,1000,1000,1000,1000,414,41.4,33.53,40.95,79.03,103.92,134.98,task CSV
+62733724-expanded-r2-truncated-canonical-substitute,qwen14-r2,3000,3000,3000,3000,1561,52.03,23.05,30.47,63.54,80.92,121.5,task CSV
+62734030-expanded-r2-truncated-canonical-substitute,qwen8-r2,3000,3000,3000,2999,1425,47.5,22.63,29.23,60.02,72.58,101.05,task CSV
+62736056-expanded-r4-truncated-canonical-substitute,qwen14-r4,3000,3000,3000,1499,1109,36.97,1063.02,1033.53,1676.44,1732.62,1793.26,task CSV
+62736782-expanded-r4-truncated-canonical-substitute,qwen8-r4,3000,3000,3000,3000,1386,46.2,22.15,29.31,60.58,75.48,103.79,task CSV
+62740019-expanded-r8-truncated-canonical-substitute,qwen8-r8,3000,3000,3000,3000,1366,45.53,23.19,30.31,62.73,77.96,117.81,task CSV
+62741900-truncated-canonical-substitute,q4-routing,1000,1000,1000,999,320,32.0,40.71,49.97,97.82,118.19,166.13,task CSV
+62743865-mixed-truncated-canonical,mixed-legacy,1000,1000,1000,987,377,37.7,294.12,370.92,570.81,762.78,2677.04,task CSV
+62743935-pd22-truncated-canonical,split,1000,1000,1000,1000,358,35.8,295.97,326.07,615.91,681.44,1033.89,task CSV
+62757962-truncated-canonical-substitute,q4-all,1000,1000,1000,1000,335,33.5,41.67,52.88,104.81,137.27,197.71,task CSV
+62780909-live-recent-tool,live-recent-tool,1000,1000,1000,962,111,11.1,22.89,69.4,198.46,267.26,495.42,published summary
+62780912-live-relevant-tool,live-relevant-tool,1000,1000,1000,973,134,13.4,8.46,21.71,38.15,73.08,311.98,published summary
+62780913-live-relevant-sysprefix,live-relevant-sysprefix,1000,1000,1000,820,98,9.8,9.59,20.57,35.29,60.68,224.46,published summary
+62780914-live-relevant-dispatch-guard,live-relevant-dispatch-guard,1000,1000,1000,860,127,12.7,9.63,25.12,45.4,108.23,330.26,published summary
+62780915-qwen8-autoverify-truncated-canonical-substitute,qwen8-autoverify,1000,1000,1000,1000,341,34.1,51.47,70.82,153.22,193.67,260.65,published summary
+62794875-live-relevant-dispatch-guard-notool,live-relevant-dispatch-guard-notool,1000,1000,1000,980,138,13.8,10.21,40.07,111.02,207.53,447.14,published summary
+62794876-live-relevant-sysprefix-notool,live-relevant-sysprefix-notool,1000,1000,1000,981,120,12.0,52.8,137.74,419.77,597.7,726.21,published summary
+62795708-qwen8-explain-repair-truncated-canonical-substitute,qwen8-explain-repair,1000,1000,1000,1000,357,35.7,50.77,66.64,134.05,171.83,247.09,published summary
+63095321-paired-qwen-truncated-canonical,paired-qwen,100,100,100,100,42,42.0,34.95,38.45,71.82,84.69,102.2,task CSV
+63095330-paired-granite-truncated-canonical,paired-granite,100,100,100,93,48,48.0,304.97,402.09,892.64,1204.34,1399.83,task CSV
+63096663-paired-granite-truncated-canonical,paired-granite,100,100,100,92,56,56.0,291.81,458.72,1122.21,1221.61,1592.51,task CSV
+63096664-paired-qwen-truncated-canonical,paired-qwen,100,100,100,99,37,37.0,32.44,38.18,69.78,80.68,143.96,task CSV
+63140383-mixed-gain-truncated-canonical,cancelled static gain,1000,1000,568,568,257,25.7,51.05,216.26,703.08,1434.97,2055.05,task CSV
+63140384-mixed-balance-truncated-canonical,cancelled static balance,1000,1000,855,854,379,37.9,178.4,260.39,425.95,947.56,1899.26,task CSV
+63143243-mixed-dynamic-gain-truncated-canonical-substitute,mixed-dynamic-gain,1000,1000,1000,988,403,40.3,309.53,388.68,727.98,1055.78,1880.96,task CSV
+63143244-mixed-dynamic-balance-truncated-canonical-substitute,mixed-dynamic-balance,1000,1000,1000,995,425,42.5,368.01,399.76,695.97,912.62,1322.65,task CSV
+retry-one,isolated retry,1,1,1,1,0,0.0,59.53,59.53,,,,task CSV

@@ -1,0 +1,7 @@
+[profiles.semantic]
+run = "62253159"
+
+[profiles.random]
+extends = "semantic"
+assignment = "random"
+run = "62253158"
